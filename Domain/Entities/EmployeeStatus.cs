@@ -4,7 +4,7 @@ namespace Domain.Entities
     public class EmployeeStatus : AuditableEntity
     {
         public string Name { get; set; } = string.Empty;
-        public bool IsActive = true;
+        public bool IsActive { get; set; } = true;
 
     }
 }

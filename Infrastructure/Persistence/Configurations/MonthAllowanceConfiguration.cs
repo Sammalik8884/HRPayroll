@@ -17,6 +17,7 @@ namespace Infrastructure.Persistence.Configurations
             builder.HasOne(e => e.Employee).WithMany().HasForeignKey(e => e.EmployeeId).OnDelete(DeleteBehavior.Restrict);
             builder.Property(e => e.Month).HasColumnType("datetime2");
             builder.Property(e => e.Amount).HasPrecision(18, 4);
+            builder.HasIndex(e => new { e.EmployeeId, e.Month });
 
 
         }

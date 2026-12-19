@@ -2,6 +2,8 @@
 using Application.Common;
 using Application.Exceptions;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Data.SqlClient;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using System.Collections.Generic;
 using System.Net;
@@ -39,6 +41,10 @@ namespace Application.Middleware
                    (HttpStatusCode.NotFound,
                     ApiResponse.Fail(ex.Message)),
 
+                KeyNotFoundException kex =>
+                   (HttpStatusCode.NotFound,
+                    ApiResponse.Fail(kex.Message)),
+
                 ValidationException ex =>
                     (HttpStatusCode.UnprocessableEntity,
                      ApiResponse.ValidationFail(ex.Errors)),
@@ -47,9 +53,17 @@ namespace Application.Middleware
                     (HttpStatusCode.Forbidden,
                      ApiResponse.Fail(ex.Message)),
 
+                ConflictException ex =>
+                    (HttpStatusCode.Conflict,
+                     ApiResponse.Fail(ex.Message)),
+
                 DomainException ex =>
                     (HttpStatusCode.UnprocessableEntity,
                      ApiResponse.Fail(ex.Message)),
+
+                DbUpdateException dbEx when dbEx.InnerException is SqlException { Number: 2601 or 2627 } =>
+                    (HttpStatusCode.Conflict,
+                     ApiResponse.Fail("A record with the same unique value already exists.")),
 
              
                 _ =>

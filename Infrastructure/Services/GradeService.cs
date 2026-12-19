@@ -1,10 +1,10 @@
 ﻿
 
 using Application.DTOs.Grade;
+using Application.Exceptions;
 using Application.Interfaces.Grade;
 using Domain.Entities;
 using Domain.Interfaces;
-using System.ComponentModel.DataAnnotations;
 
 namespace Infrastructure.Services
 {
@@ -25,8 +25,7 @@ namespace Infrastructure.Services
                 Description = g.Description,
                 Code = g.Code,
                 IsActive = g.IsActive,
-                //here do we need the CreatedOn and CreatedBy properties? If yes, we need to add them to the Grade entity and map them here.
-                CreatedBy = g.CreatedBy
+               
             }).ToList();
 
         }
@@ -35,7 +34,7 @@ namespace Infrastructure.Services
             var grade = await _unitOfWork.Repository<Grade>().GetIdAsync(id, ct);
             if (grade == null)
             {
-                throw new Exception("Grade not found");
+                throw new NotFoundException("Grade", id);
             }
             return new GradeDto
             {
@@ -44,7 +43,7 @@ namespace Infrastructure.Services
                 Description = grade.Description,
                 Code = grade.Code,
                 IsActive = grade.IsActive,
-                CreatedBy = grade.CreatedBy
+              
             };
         }
         public async Task<GradeDto> CreateAsync(CreateGradeDto createGradeDto, CancellationToken ct = default)
@@ -68,7 +67,7 @@ namespace Infrastructure.Services
                 Description = grade.Description,
                 Code = grade.Code,
                 IsActive = grade.IsActive,
-                CreatedBy = grade.CreatedBy
+               
             };
         }
         public async Task<GradeDto> UpdateAsync(int id, UpdateGradeDto updateGradeDto, CancellationToken ct = default)
@@ -76,7 +75,7 @@ namespace Infrastructure.Services
             var grade = await _unitOfWork.Repository<Grade>().GetIdAsync(id, ct);
             if (grade == null)
             {
-                throw new Exception("Grade not found");
+                throw new NotFoundException("Grade", id);
             }
             grade.Name = updateGradeDto.Name;
             grade.Description = updateGradeDto.Description;
@@ -91,7 +90,7 @@ namespace Infrastructure.Services
                 Description = grade.Description,
                 Code = grade.Code,
                 IsActive = grade.IsActive,
-                CreatedBy = grade.CreatedBy
+                
             };
         }
         public async Task DeleteAsync(int id, CancellationToken ct = default)
@@ -99,7 +98,7 @@ namespace Infrastructure.Services
             var grade = await _unitOfWork.Repository<Grade>().GetIdAsync(id, ct);
             if (grade == null)
             {
-                throw new Exception("Grade not found");
+                throw new NotFoundException("Grade", id);
             }
             _unitOfWork.Repository<Grade>().Delete(grade);
             await _unitOfWork.CommitAsync(ct);

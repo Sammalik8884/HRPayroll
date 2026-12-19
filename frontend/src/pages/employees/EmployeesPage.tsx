@@ -1,329 +1,546 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { Plus, Eye, Edit2, Trash2, Download, Upload, FileSpreadsheet } from 'lucide-react';
 import {
-  Search,
-  Plus,
-  Filter,
-  ChevronLeft,
-  ChevronRight,
-  Users,
-  Edit,
-  Eye,
-} from 'lucide-react';
+  PageHeader, FilterBar, SearchInput, DataTable, Pagination, Select, Badge, Modal,
+  ConfirmDialog, ErrorState, RequirePerm, Spinner, type Column,
+} from '@/components/ui';
+import { usePagedList } from '@/hooks/usePagedList';
+import { useLookups } from '@/hooks/useLookups';
+import { usePermission } from '@/hooks/usePermission';
+import { useAuthImage } from '@/hooks/useAuthImage';
+import { employeeApi, type EmployeeListDto } from '@/services/employeeApi';
+import { toast } from '@/store/toastStore';
+import { apiError, fmtDate } from '@/utils/format';
 
-// Mock employee data — replace with API calls
-const mockEmployees = [
-  { id: 1, code: 'EMP-001', name: 'Ahmed Khan', department: 'Engineering', designation: 'Senior Developer', grade: 'Grade A', status: 'Active', joining: '2022-03-15', salary: 180000 },
-  { id: 2, code: 'EMP-002', name: 'Sara Ali', department: 'HR', designation: 'HR Manager', grade: 'Grade B', status: 'Active', joining: '2021-07-01', salary: 140000 },
-  { id: 3, code: 'EMP-003', name: 'Bilal Ahmed', department: 'Finance', designation: 'Accountant', grade: 'Grade C', status: 'Active', joining: '2023-01-10', salary: 100000 },
-  { id: 4, code: 'EMP-004', name: 'Fatima Malik', department: 'Engineering', designation: 'Junior Developer', grade: 'Grade C', status: 'Active', joining: '2023-06-20', salary: 90000 },
-  { id: 5, code: 'EMP-005', name: 'Usman Raza', department: 'Sales', designation: 'Sales Executive', grade: 'Grade D', status: 'On Leave', joining: '2022-09-05', salary: 80000 },
-  { id: 6, code: 'EMP-006', name: 'Ayesha Siddiqui', department: 'Marketing', designation: 'Marketing Lead', grade: 'Grade B', status: 'Active', joining: '2020-11-15', salary: 160000 },
-  { id: 7, code: 'EMP-007', name: 'Zain ul Abideen', department: 'Engineering', designation: 'DevOps Engineer', grade: 'Grade B', status: 'Active', joining: '2021-04-20', salary: 155000 },
-  { id: 8, code: 'EMP-008', name: 'Maria Khan', department: 'HR', designation: 'Recruiter', grade: 'Grade C', status: 'Inactive', joining: '2022-08-01', salary: 85000 },
-];
+function EmployeeAvatar({ id, name, hasPhoto }: { id: number; name: string; hasPhoto: boolean }) {
+  const src = useAuthImage(hasPhoto ? `/employees/${id}/photo` : null);
+  const initials = name
+    .split(' ')
+    .filter(Boolean)
+    .map((p) => p[0])
+    .slice(0, 2)
+    .join('')
+    .toUpperCase();
 
-const statusBadge = (status: string) => {
-  if (status === 'Active') return <span className="badge-success">{status}</span>;
-  if (status === 'On Leave') return <span className="badge-warning">{status}</span>;
-  return <span className="badge-neutral">{status}</span>;
-};
+  if (src) {
+    return (
+      <img
+        src={src}
+        alt={name}
+        style={{ width: 38, height: 38, borderRadius: 'var(--radius-lg)', objectFit: 'cover', flexShrink: 0 }}
+      />
+    );
+  }
+  return (
+    <div
+      style={{
+        width: 38,
+        height: 38,
+        borderRadius: 'var(--radius-lg)',
+        background: 'var(--color-apricot)',
+        color: 'var(--color-ink)',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        fontSize: 13,
+        fontWeight: 700,
+        flexShrink: 0,
+      }}
+    >
+      {initials || 'E'}
+    </div>
+  );
+}
 
 export function EmployeesPage() {
-  const [search, setSearch] = useState('');
-  const [page, setPage] = useState(1);
-  const pageSize = 8;
-
-  const filtered = mockEmployees.filter(
-    (e) =>
-      e.name.toLowerCase().includes(search.toLowerCase()) ||
-      e.code.toLowerCase().includes(search.toLowerCase()) ||
-      e.department.toLowerCase().includes(search.toLowerCase())
+  return (
+    <RequirePerm perm="Employees.View">
+      <EmployeesContent />
+    </RequirePerm>
   );
+}
 
-  const totalPages = Math.ceil(filtered.length / pageSize);
-  const paginated = filtered.slice((page - 1) * pageSize, page * pageSize);
+export default EmployeesPage;
+
+function EmployeesContent() {
+  const qc = useQueryClient();
+  const navigate = useNavigate();
+  const canManage = usePermission('Employees.Manage');
+  const canDelete = usePermission('Employees.Delete');
+  const lookups = useLookups();
+
+  const { page, setPage, pageSize, setPageSize, search, debouncedSearch, setSearch, filters, setFilter } =
+    usePagedList<{
+      departmentId: string;
+      designationId: string;
+      gradeId: string;
+      employeeStatusId: string;
+      isActive: string;
+    }>({
+      departmentId: '',
+      designationId: '',
+      gradeId: '',
+      employeeStatusId: '',
+      isActive: 'all',
+    });
+
+  const [delTarget, setDelTarget] = useState<EmployeeListDto | null>(null);
+  const [importOpen, setImportOpen] = useState(false);
+  const [exporting, setExporting] = useState(false);
+
+  const filterParams = {
+    search: debouncedSearch || undefined,
+    departmentId: filters.departmentId ? Number(filters.departmentId) : undefined,
+    designationId: filters.designationId ? Number(filters.designationId) : undefined,
+    gradeId: filters.gradeId ? Number(filters.gradeId) : undefined,
+    employeeStatusId: filters.employeeStatusId ? Number(filters.employeeStatusId) : undefined,
+    isActive: filters.isActive === 'all' ? undefined : filters.isActive === 'active',
+  };
+
+  const q = useQuery({
+    queryKey: ['employees', page, pageSize, debouncedSearch, filters],
+    queryFn: () =>
+      employeeApi
+        .getPaged({
+          page,
+          pageSize,
+          ...filterParams,
+        })
+        .then((r) => r.data!),
+  });
+
+  const handleExport = async () => {
+    setExporting(true);
+    try {
+      await employeeApi.exportExcel(filterParams);
+    } catch (err) {
+      toast.error(apiError(err, 'Failed to export employees'));
+    } finally {
+      setExporting(false);
+    }
+  };
+
+  const delMut = useMutation({
+    mutationFn: (id: number) => employeeApi.remove(id),
+    onSuccess: () => {
+      toast.success('Employee deleted');
+      setDelTarget(null);
+      qc.invalidateQueries({ queryKey: ['employees'] });
+    },
+    onError: (err) => toast.error(apiError(err)),
+  });
+
+  const columns: Column<EmployeeListDto>[] = [
+    {
+      key: 'code',
+      header: 'Code',
+      render: (e) => <code style={{ fontSize: 12 }}>{e.employeeCode}</code>,
+    },
+    {
+      key: 'name',
+      header: 'Employee',
+      render: (e) => (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          <EmployeeAvatar id={e.id} name={e.fullName} hasPhoto={e.hasPhoto} />
+          <div style={{ minWidth: 0 }}>
+            <Link to={`/employees/${e.id}`} style={{ fontWeight: 500, color: 'var(--color-ink)', textDecoration: 'none' }}>
+              {e.fullName}
+            </Link>
+            <div style={{ fontSize: 12, color: 'rgba(18,23,24,0.5)' }}>{e.cnic}</div>
+          </div>
+        </div>
+      ),
+    },
+    {
+      key: 'department',
+      header: 'Department',
+      render: (e) => e.departmentName,
+    },
+    {
+      key: 'designation',
+      header: 'Designation',
+      hideBelow: 'lg',
+      render: (e) => e.designationName,
+    },
+    {
+      key: 'grade',
+      header: 'Grade',
+      hideBelow: 'lg',
+      render: (e) => e.gradeName,
+    },
+    {
+      key: 'status',
+      header: 'Status',
+      render: (e) => (
+        <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
+          <Badge variant={e.isActive ? 'success' : 'neutral'}>{e.employeeStatusName}</Badge>
+        </div>
+      ),
+    },
+    {
+      key: 'joiningDate',
+      header: 'Joined',
+      hideBelow: 'lg',
+      render: (e) => fmtDate(e.joiningDate),
+    },
+    {
+      key: 'actions',
+      header: 'Actions',
+      align: 'right',
+      render: (e) => (
+        <div style={{ display: 'inline-flex', gap: 6, justifyContent: 'flex-end' }}>
+          <button type="button" className="ui-icon-btn" title="View Profile" onClick={() => navigate(`/employees/${e.id}`)}>
+            <Eye size={15} />
+          </button>
+          {canManage && (
+            <button type="button" className="ui-icon-btn" title="Edit" onClick={() => navigate(`/employees/${e.id}/edit`)}>
+              <Edit2 size={14} />
+            </button>
+          )}
+          {canDelete && (
+            <button type="button" className="ui-icon-btn ui-icon-btn-danger" title="Delete" onClick={() => setDelTarget(e)}>
+              <Trash2 size={14} />
+            </button>
+          )}
+        </div>
+      ),
+    },
+  ];
+
+  const paged = q.data;
+  const rows = paged?.items ?? [];
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
-      {/* Header */}
-      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
-        <div>
-          <h1 style={{ fontSize: 24, fontWeight: 500, letterSpacing: '-0.17px', color: 'var(--color-ink)', marginBottom: 4 }}>
-            Employees
-          </h1>
-          <p style={{ fontSize: 14, color: 'rgba(18,23,24,0.55)' }}>
-            Manage your workforce — {mockEmployees.length} employees total
-          </p>
-        </div>
-        <Link to="/employees/new" className="btn-primary" style={{ fontSize: 14, padding: '10px 18px' }}>
-          <Plus size={15} />
-          Add Employee
-        </Link>
-      </div>
-
-      {/* Filters */}
-      <div className="card" style={{ padding: '16px 20px' }}>
-        <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'center' }}>
-          <div style={{ position: 'relative', flex: '1 1 240px' }}>
-            <Search
-              size={15}
-              style={{
-                position: 'absolute',
-                left: 12,
-                top: '50%',
-                transform: 'translateY(-50%)',
-                color: 'rgba(18,23,24,0.35)',
-              }}
-            />
-            <input
-              type="text"
-              placeholder="Search by name, code, department…"
-              value={search}
-              onChange={(e) => { setSearch(e.target.value); setPage(1); }}
-              style={{
-                width: '100%',
-                padding: '9px 12px 9px 36px',
-                borderRadius: 'var(--radius-lg)',
-                border: '1px solid rgba(18,23,24,0.12)',
-                background: 'var(--color-linen)',
-                fontSize: 14,
-                color: 'var(--color-ink)',
-                outline: 'none',
-              }}
-            />
+    <div className="ui-page">
+      <PageHeader
+        title="Employees"
+        subtitle={paged ? `${paged.totalCount} total employees` : 'Directory and employee records'}
+        actions={
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+            <button
+              type="button"
+              className="btn-ghost"
+              onClick={handleExport}
+              disabled={exporting}
+              style={{ padding: '10px 14px', fontSize: 13 }}
+            >
+              {exporting ? <Spinner size={14} /> : <Download size={15} />}
+              Export Excel
+            </button>
+            {canManage && (
+              <>
+                <button
+                  type="button"
+                  className="btn-ghost"
+                  onClick={() => setImportOpen(true)}
+                  style={{ padding: '10px 14px', fontSize: 13 }}
+                >
+                  <Upload size={15} /> Import
+                </button>
+                <Link to="/employees/new" className="btn-primary" style={{ padding: '10px 18px', fontSize: 14 }}>
+                  <Plus size={16} /> Add Employee
+                </Link>
+              </>
+            )}
           </div>
+        }
+      />
+
+      <FilterBar>
+        <SearchInput value={search} onChange={setSearch} placeholder="Search name, code or CNIC…" />
+        <div className="ui-filter-item">
+          <Select value={filters.departmentId} onChange={(e) => setFilter('departmentId', e.target.value)}>
+            <option value="">All Departments</option>
+            {lookups.departments.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+          </Select>
+        </div>
+        <div className="ui-filter-item">
+          <Select value={filters.designationId} onChange={(e) => setFilter('designationId', e.target.value)}>
+            <option value="">All Designations</option>
+            {lookups.designations.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+          </Select>
+        </div>
+        <div className="ui-filter-item">
+          <Select value={filters.gradeId} onChange={(e) => setFilter('gradeId', e.target.value)}>
+            <option value="">All Grades</option>
+            {lookups.grades.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
+          </Select>
+        </div>
+        <div className="ui-filter-item">
+          <Select value={filters.employeeStatusId} onChange={(e) => setFilter('employeeStatusId', e.target.value)}>
+            <option value="">All Emp. Status</option>
+            {lookups.statuses.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+          </Select>
+        </div>
+        <div className="ui-filter-item">
+          <Select value={filters.isActive} onChange={(e) => setFilter('isActive', e.target.value)}>
+            <option value="all">Active & Inactive</option>
+            <option value="active">Active only</option>
+            <option value="inactive">Inactive only</option>
+          </Select>
+        </div>
+      </FilterBar>
+
+      {q.isError ? (
+        <ErrorState message={apiError(q.error)} onRetry={() => q.refetch()} />
+      ) : (
+        <>
+          <DataTable
+            columns={columns}
+            data={rows}
+            rowKey={(e) => e.id}
+            loading={q.isLoading}
+            mobileCard={(e) => (
+              <div className="ui-mobile-card">
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
+                    <EmployeeAvatar id={e.id} name={e.fullName} hasPhoto={e.hasPhoto} />
+                    <div style={{ minWidth: 0 }}>
+                      <Link to={`/employees/${e.id}`} style={{ fontWeight: 600, fontSize: 15, color: 'var(--color-ink)', textDecoration: 'none' }}>
+                        {e.fullName}
+                      </Link>
+                      <div style={{ fontSize: 12, color: 'rgba(18,23,24,0.55)' }}>{e.employeeCode} · {e.departmentName}</div>
+                    </div>
+                  </div>
+                  <Badge variant={e.isActive ? 'success' : 'neutral'}>{e.employeeStatusName}</Badge>
+                </div>
+                <div style={{ fontSize: 12, color: 'rgba(18,23,24,0.6)', display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 6 }}>
+                  <span>{e.designationName} · {e.gradeName}</span>
+                  <span>Joined {fmtDate(e.joiningDate)}</span>
+                </div>
+                <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', paddingTop: 4 }}>
+                  <button type="button" className="btn-ghost" onClick={() => navigate(`/employees/${e.id}`)} style={{ padding: '6px 12px', fontSize: 13 }}>
+                    <Eye size={14} /> Profile
+                  </button>
+                  {canManage && (
+                    <button type="button" className="ui-icon-btn" onClick={() => navigate(`/employees/${e.id}/edit`)}><Edit2 size={14} /></button>
+                  )}
+                  {canDelete && (
+                    <button type="button" className="ui-icon-btn ui-icon-btn-danger" onClick={() => setDelTarget(e)}><Trash2 size={14} /></button>
+                  )}
+                </div>
+              </div>
+            )}
+          />
+          {paged && (
+            <Pagination
+              page={paged.page}
+              pageSize={paged.pageSize}
+              totalCount={paged.totalCount}
+              totalPages={paged.totalPages}
+              onPageChange={setPage}
+              onPageSizeChange={setPageSize}
+            />
+          )}
+        </>
+      )}
+
+      <ConfirmDialog
+        open={!!delTarget}
+        onClose={() => setDelTarget(null)}
+        onConfirm={() => delTarget && delMut.mutate(delTarget.id)}
+        title={`Delete ${delTarget?.fullName}?`}
+        message="The employee record will be deactivated and soft-deleted. Employees who have direct reports cannot be deleted."
+        confirmLabel="Delete"
+        busy={delMut.isPending}
+      />
+
+      {importOpen && (
+        <ImportEmployeesModal
+          onClose={() => setImportOpen(false)}
+          onImported={() => {
+            qc.invalidateQueries({ queryKey: ['employees'] });
+            setImportOpen(false);
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
+interface ImportValidationResult {
+  totalRows: number;
+  validRows: number;
+  createdCount: number;
+  errors: Array<{ rowNumber: number; field: string; message: string }>;
+}
+
+function ImportEmployeesModal({
+  onClose,
+  onImported,
+}: {
+  onClose: () => void;
+  onImported: () => void;
+}) {
+  const [file, setFile] = useState<File | null>(null);
+  const [downloadingTpl, setDownloadingTpl] = useState(false);
+  const [result, setResult] = useState<ImportValidationResult | null>(null);
+
+  const validateMut = useMutation({
+    mutationFn: () => employeeApi.importExcel(file!, true).then((r) => r.data!),
+    onSuccess: (res) => setResult(res),
+    onError: (err) => toast.error(apiError(err, 'Validation failed')),
+  });
+
+  const commitMut = useMutation({
+    mutationFn: () => employeeApi.importExcel(file!, false).then((r) => r.data!),
+    onSuccess: (res) => {
+      if (res.errors.length > 0) {
+        setResult(res);
+        toast.error('Import stopped because validation errors were found');
+        return;
+      }
+      toast.success(`Imported ${res.createdCount} employees`);
+      onImported();
+    },
+    onError: (err) => toast.error(apiError(err, 'Import failed')),
+  });
+
+  const handleDownloadTemplate = async () => {
+    setDownloadingTpl(true);
+    try {
+      await employeeApi.downloadImportTemplate();
+    } catch (err) {
+      toast.error(apiError(err, 'Failed to download template'));
+    } finally {
+      setDownloadingTpl(false);
+    }
+  };
+
+  const canCommit =
+    !!file && !!result && result.errors.length === 0 && result.validRows > 0 && !commitMut.isPending;
+
+  return (
+    <Modal
+      open
+      onClose={onClose}
+      title="Import Employees from Excel"
+      subtitle="Validate all rows first before committing to the database"
+      size="lg"
+      icon={<FileSpreadsheet size={16} />}
+      footer={
+        <>
           <button
+            type="button"
             className="btn-ghost"
-            style={{ fontSize: 14, padding: '8px 14px', flexShrink: 0 }}
+            onClick={onClose}
+            style={{ padding: '8px 16px', fontSize: 14 }}
           >
-            <Filter size={14} />
-            Filters
+            Close
+          </button>
+          <button
+            type="button"
+            className="btn-ghost"
+            disabled={!file || validateMut.isPending}
+            onClick={() => validateMut.mutate()}
+            style={{ padding: '8px 16px', fontSize: 14 }}
+          >
+            {validateMut.isPending && <Spinner size={14} />}
+            Validate
+          </button>
+          <button
+            type="button"
+            className="btn-primary"
+            disabled={!canCommit}
+            onClick={() => commitMut.mutate()}
+            style={{ padding: '8px 18px', fontSize: 14 }}
+          >
+            {commitMut.isPending && <Spinner size={14} />}
+            Import {result && result.errors.length === 0 ? `${result.validRows} employees` : 'employees'}
+          </button>
+        </>
+      }
+    >
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            flexWrap: 'wrap',
+            gap: 10,
+            padding: 12,
+            borderRadius: 'var(--radius-lg)',
+            background: 'var(--color-linen)',
+          }}
+        >
+          <span style={{ fontSize: 13 }}>
+            1. Download the Excel template with valid lookup names (departments, designations, grades, statuses).
+          </span>
+          <button
+            type="button"
+            className="btn-ghost"
+            onClick={handleDownloadTemplate}
+            disabled={downloadingTpl}
+            style={{ padding: '6px 12px', fontSize: 12 }}
+          >
+            {downloadingTpl ? <Spinner size={13} /> : <Download size={14} />}
+            Download Template
           </button>
         </div>
-      </div>
 
-      {/* Table */}
-      <div
-        style={{
-          background: 'var(--color-paper)',
-          borderRadius: 'var(--radius-cards)',
-          border: '1px solid rgba(18,23,24,0.08)',
-          overflow: 'hidden',
-        }}
-      >
-        {/* Desktop table */}
-        <div style={{ overflowX: 'auto' }}>
-          <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 700 }}>
-            <thead>
-              <tr style={{ background: 'var(--color-linen)' }}>
-                {['Employee', 'Code', 'Department', 'Designation', 'Grade', 'Status', 'Joining Date', ''].map((h) => (
-                  <th
-                    key={h}
-                    style={{
-                      padding: '11px 16px',
-                      textAlign: 'left',
-                      fontSize: 12,
-                      fontWeight: 600,
-                      color: 'rgba(18,23,24,0.5)',
-                      letterSpacing: '0.04em',
-                      textTransform: 'uppercase',
-                      borderBottom: '1px solid rgba(18,23,24,0.08)',
-                      whiteSpace: 'nowrap',
-                    }}
-                  >
-                    {h}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {paginated.length === 0 ? (
-                <tr>
-                  <td colSpan={8} style={{ textAlign: 'center', padding: '48px 16px' }}>
-                    <Users size={36} style={{ color: 'rgba(18,23,24,0.15)', margin: '0 auto 12px' }} />
-                    <p style={{ fontSize: 14, color: 'rgba(18,23,24,0.4)' }}>No employees found</p>
-                  </td>
-                </tr>
-              ) : (
-                paginated.map((emp, idx) => (
-                  <tr
-                    key={emp.id}
-                    style={{
-                      borderBottom: idx < paginated.length - 1 ? '1px solid rgba(18,23,24,0.06)' : 'none',
-                      transition: 'background 0.1s',
-                    }}
-                    onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--color-linen)')}
-                    onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
-                  >
-                    <td style={{ padding: '13px 16px' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                        <div
-                          style={{
-                            width: 34,
-                            height: 34,
-                            background: 'var(--color-apricot)',
-                            borderRadius: '50%',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            fontSize: 13,
-                            fontWeight: 600,
-                            color: 'var(--color-ink)',
-                            flexShrink: 0,
-                          }}
-                        >
-                          {emp.name.charAt(0)}
-                        </div>
-                        <span style={{ fontSize: 14, fontWeight: 500, color: 'var(--color-ink)', whiteSpace: 'nowrap' }}>
-                          {emp.name}
-                        </span>
-                      </div>
-                    </td>
-                    <td style={{ padding: '13px 16px' }}>
-                      <span style={{ fontSize: 13, color: 'rgba(18,23,24,0.5)', fontFamily: 'monospace' }}>
-                        {emp.code}
-                      </span>
-                    </td>
-                    <td style={{ padding: '13px 16px', fontSize: 14, color: 'var(--color-ink)', whiteSpace: 'nowrap' }}>
-                      {emp.department}
-                    </td>
-                    <td style={{ padding: '13px 16px', fontSize: 14, color: 'rgba(18,23,24,0.65)', whiteSpace: 'nowrap' }}>
-                      {emp.designation}
-                    </td>
-                    <td style={{ padding: '13px 16px', fontSize: 14, color: 'rgba(18,23,24,0.65)' }}>
-                      {emp.grade}
-                    </td>
-                    <td style={{ padding: '13px 16px' }}>{statusBadge(emp.status)}</td>
-                    <td style={{ padding: '13px 16px', fontSize: 13, color: 'rgba(18,23,24,0.5)', whiteSpace: 'nowrap' }}>
-                      {new Date(emp.joining).toLocaleDateString('en-PK', { day: '2-digit', month: 'short', year: 'numeric' })}
-                    </td>
-                    <td style={{ padding: '13px 16px' }}>
-                      <div style={{ display: 'flex', gap: 4 }}>
-                        <Link
-                          to={`/employees/${emp.id}`}
-                          style={{
-                            width: 30,
-                            height: 30,
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            borderRadius: 'var(--radius-lg)',
-                            border: '1px solid rgba(18,23,24,0.1)',
-                            background: 'transparent',
-                            cursor: 'pointer',
-                            color: 'rgba(18,23,24,0.5)',
-                            textDecoration: 'none',
-                          }}
-                        >
-                          <Eye size={13} />
-                        </Link>
-                        <Link
-                          to={`/employees/${emp.id}/edit`}
-                          style={{
-                            width: 30,
-                            height: 30,
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            borderRadius: 'var(--radius-lg)',
-                            border: '1px solid rgba(18,23,24,0.1)',
-                            background: 'transparent',
-                            cursor: 'pointer',
-                            color: 'rgba(18,23,24,0.5)',
-                            textDecoration: 'none',
-                          }}
-                        >
-                          <Edit size={13} />
-                        </Link>
-                      </div>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
+        <div>
+          <label className="ui-label" style={{ display: 'block', marginBottom: 6 }}>
+            2. Choose populated workbook (.xlsx)
+          </label>
+          <input
+            type="file"
+            accept=".xlsx"
+            onChange={(e) => {
+              const f = e.target.files?.[0] ?? null;
+              setFile(f);
+              setResult(null);
+            }}
+            style={{ fontSize: 13, width: '100%' }}
+          />
         </div>
 
-        {/* Pagination */}
-        {totalPages > 1 && (
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'between',
-              padding: '12px 16px',
-              borderTop: '1px solid rgba(18,23,24,0.08)',
-              gap: 12,
-              flexWrap: 'wrap',
-            }}
-          >
-            <span style={{ fontSize: 13, color: 'rgba(18,23,24,0.5)', flex: 1 }}>
-              Showing {(page - 1) * pageSize + 1}–{Math.min(page * pageSize, filtered.length)} of {filtered.length}
-            </span>
-            <div style={{ display: 'flex', gap: 6 }}>
-              <button
-                onClick={() => setPage((p) => Math.max(1, p - 1))}
-                disabled={page === 1}
-                style={{
-                  width: 32,
-                  height: 32,
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  borderRadius: 'var(--radius-lg)',
-                  border: '1px solid rgba(18,23,24,0.12)',
-                  background: 'transparent',
-                  cursor: page === 1 ? 'not-allowed' : 'pointer',
-                  opacity: page === 1 ? 0.4 : 1,
-                }}
-              >
-                <ChevronLeft size={14} />
-              </button>
-              {Array.from({ length: totalPages }, (_, i) => i + 1).map((p) => (
-                <button
-                  key={p}
-                  onClick={() => setPage(p)}
-                  style={{
-                    width: 32,
-                    height: 32,
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    borderRadius: 'var(--radius-lg)',
-                    border: p === page ? 'none' : '1px solid rgba(18,23,24,0.12)',
-                    background: p === page ? 'var(--color-honey)' : 'transparent',
-                    cursor: 'pointer',
-                    fontSize: 13,
-                    fontWeight: p === page ? 600 : 400,
-                    color: 'var(--color-ink)',
-                  }}
-                >
-                  {p}
-                </button>
-              ))}
-              <button
-                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                disabled={page === totalPages}
-                style={{
-                  width: 32,
-                  height: 32,
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  borderRadius: 'var(--radius-lg)',
-                  border: '1px solid rgba(18,23,24,0.12)',
-                  background: 'transparent',
-                  cursor: page === totalPages ? 'not-allowed' : 'pointer',
-                  opacity: page === totalPages ? 0.4 : 1,
-                }}
-              >
-                <ChevronRight size={14} />
-              </button>
+        {result && (
+          result.errors.length > 0 ? (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+              <div style={{ fontSize: 13, fontWeight: 600, color: '#dc2626' }}>
+                {result.errors.length} validation error{result.errors.length === 1 ? '' : 's'} across {result.totalRows} rows
+              </div>
+              <div style={{ maxHeight: 240, overflowY: 'auto', overflowX: 'auto', border: '1px solid rgba(18,23,24,0.1)', borderRadius: 8 }}>
+                <table className="ui-table" style={{ minWidth: 420 }}>
+                  <thead>
+                    <tr>
+                      <th>Row</th>
+                      <th>Field</th>
+                      <th>Message</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {result.errors.map((err, i) => (
+                      <tr key={`${err.rowNumber}-${err.field}-${i}`}>
+                        <td>{err.rowNumber}</td>
+                        <td style={{ fontWeight: 500 }}>{err.field}</td>
+                        <td>{err.message}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             </div>
-          </div>
+          ) : (
+            <div
+              style={{
+                padding: 12,
+                borderRadius: 8,
+                background: 'rgba(22, 163, 74, 0.1)',
+                border: '1px solid rgba(22, 163, 74, 0.25)',
+                color: '#15803d',
+                fontSize: 13,
+                fontWeight: 500,
+              }}
+            >
+              Validation passed: {result.validRows} valid row{result.validRows === 1 ? '' : 's'} ready to import.
+            </div>
+          )
         )}
       </div>
-    </div>
+    </Modal>
   );
 }

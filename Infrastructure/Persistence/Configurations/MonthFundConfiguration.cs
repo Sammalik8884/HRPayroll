@@ -17,6 +17,7 @@ namespace Infrastructure.Persistence.Configurations
             builder.HasOne(e => e.Fund).WithMany().HasForeignKey(e => e.FundId).OnDelete(DeleteBehavior.Restrict);
             builder.Property(e => e.Amount).HasPrecision(18, 4);
             builder.HasKey(e => e.Id);
+            builder.HasIndex(e => new { e.EmployeeId, e.Month });
 
         }
     }

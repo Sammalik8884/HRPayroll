@@ -21,6 +21,10 @@ namespace Infrastructure.Persistence.Configurations
        .HasMaxLength(20)
        .HasDefaultValue(LeaveStatus.Pending);
          
+            builder.Property(e => e.HalfDaySession).HasMaxLength(10);
+            builder.Property(e => e.ActionedAt).HasColumnType("datetime2");
+            builder.Property(e => e.RejectionReason).HasMaxLength(300);
+            builder.HasQueryFilter(e => !e.IsDeleted);
             builder.HasOne(e => e.Employee)
                 .WithMany(e => e.Leaves)  
                 .HasForeignKey(e => e.EmployeeId)

@@ -17,6 +17,8 @@ namespace Infrastructure.Persistence.Configurations
             builder.Property(e => e.NewValues).IsRequired().HasMaxLength(10000);
             builder.Property(e => e.ChangedBy).IsRequired().HasMaxLength(100);
             builder.Property(e => e.ChangedAt).HasColumnType("datetime2");
+            builder.HasIndex(e => new { e.EntityName, e.ChangedAt });
+            builder.HasIndex(e => e.ChangedBy);
 
 
 

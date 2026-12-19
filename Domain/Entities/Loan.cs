@@ -1,4 +1,4 @@
-﻿using Domain.Common;
+using Domain.Common;
 using Domain.Enums;
 
 namespace Domain.Entities
@@ -15,6 +15,10 @@ namespace Domain.Entities
         public DateTime EndDate { get; set; }
         public LoanStatus Status { get; set; } = LoanStatus.Active;
         public string? Notes { get; set; }
+        public string? ErpSyncStatus { get; set; }
+        public string? ErpVoucherNumber { get; set; }
+        public string? ErpDisbursementRef { get; set; }
+        public string? ErpPaymentReference { get; set; }
         public virtual ICollection<LoanInstallment> Installments { get; set; }
             = new List<LoanInstallment>();
         public virtual Employee Employee { get; set; } = null!;

@@ -34,13 +34,85 @@ function hueFromName(name: string) {
   return `hsl(${((Math.abs(h) % 40) + 30)}, 60%, 88%)`;
 }
 
+// ─── Responsive styles injected once ─────────────────────────────────────────
+
+const RESPONSIVE_CSS = `
+  @keyframes spin    { to { transform: rotate(360deg); } }
+  @keyframes slideUp { from { opacity:0; transform:translateY(12px); } to { opacity:1; transform:translateY(0); } }
+  @keyframes pulse   { 0%,100%{ opacity:.6 } 50%{ opacity:.3 } }
+
+  /* ── Row card ── */
+  .grade-row {
+    padding: 14px 18px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    transition: border-color 0.15s;
+  }
+  .grade-row-avatar {
+    width: 42px; height: 42px;
+    border-radius: var(--radius-lg);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px; font-weight: 700; color: var(--color-ink);
+    flex-shrink: 0;
+  }
+  .grade-row-info { flex: 1; min-width: 0; }
+  .grade-row-name { font-size: 14px; font-weight: 500; color: var(--color-ink); margin-bottom: 3px; }
+  .grade-row-meta { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .grade-code-chip {
+    font-family: monospace;
+    font-size: 11px;
+    background: rgba(18,23,24,0.07);
+    border-radius: 4px;
+    padding: 1px 6px;
+    color: rgba(18,23,24,0.7);
+    white-space: nowrap;
+  }
+  .grade-row-desc { font-size: 12px; color: rgba(18,23,24,0.5); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 260px; }
+  .grade-row-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+  .grade-row-actions { display: flex; gap: 4px; }
+
+  /* ── Stat tabs ── */
+  .grade-stat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+
+  /* ── Modal ── */
+  .grade-modal-box { width: 100%; max-width: 480px; padding: 0; overflow: hidden; animation: slideUp 0.18s ease; }
+
+  /* ── Page header ── */
+  .grade-page-header { display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+
+  /* ── Search bar ── */
+  .grade-search-wrap { padding: 12px 14px; display: flex; gap: 10px; align-items: center; }
+  .grade-search-inner { position: relative; flex: 1 1 0; min-width: 0; }
+
+  /* ── Skeletons ── */
+  .grade-skeleton { height: 70px; background: var(--color-paper); border-radius: var(--radius-cards); border: 1px solid rgba(18,23,24,0.08); animation: pulse 1.5s ease-in-out infinite; }
+
+  /* ── Two-column form grid ── */
+  .grade-form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+  /* Small screens ≤ 480px */
+  @media (max-width: 480px) {
+    .grade-row { flex-wrap: wrap; padding: 12px 14px; gap: 10px; }
+    .grade-row-right { width: 100%; justify-content: space-between; }
+    .grade-row-desc { max-width: 180px; }
+    .grade-modal-box { max-width: 100% !important; border-radius: var(--radius-xl) var(--radius-xl) 0 0 !important; }
+    .grade-modal-wrap { align-items: flex-end !important; }
+    .grade-stat-grid { gap: 8px; }
+    .grade-stat-btn  { padding: 10px 10px !important; }
+    .grade-stat-num  { font-size: 18px !important; }
+    .grade-page-title { font-size: 22px !important; }
+    .grade-add-btn   { font-size: 13px !important; padding: 9px 14px !important; }
+    .grade-form-row  { grid-template-columns: 1fr; gap: 16px; }
+  }
+`;
+
 // ─── Shared small components ──────────────────────────────────────────────────
 
 function FieldError({ msg }: { msg?: string }) {
   if (!msg) return null;
   return <p style={{ fontSize: 12, color: '#dc2626', marginTop: 4 }}>{msg}</p>;
 }
-
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function errMsg(e: any): string | undefined {
   if (!e) return undefined;
@@ -73,6 +145,7 @@ const inp = (hasError = false): React.CSSProperties => ({
   border: hasError ? '1px solid #f87171' : '1px solid rgba(18,23,24,0.14)',
   background: 'var(--color-paper)', fontSize: 14, color: 'var(--color-ink)',
   outline: 'none', transition: 'border-color 0.15s', fontFamily: 'inherit',
+  boxSizing: 'border-box',
 });
 
 function ApiError({ msg }: { msg: string }) {
@@ -94,31 +167,32 @@ function ModalShell({
 }) {
   return (
     <div
+      className="grade-modal-wrap"
       onClick={(e) => e.target === e.currentTarget && onClose()}
       style={{ position: 'fixed', inset: 0, background: 'rgba(18,23,24,0.45)', zIndex: 200, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16, overflowY: 'auto' }}
     >
-      <div className="card" style={{ width: '100%', maxWidth: 480, padding: 0, overflow: 'hidden', animation: 'slideUp 0.18s ease' }}>
+      <div className="card grade-modal-box">
         {/* Header */}
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '22px 28px 18px', borderBottom: '1px solid rgba(18,23,24,0.08)' }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '20px 24px 16px', borderBottom: '1px solid rgba(18,23,24,0.08)' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <div style={{ width: 36, height: 36, background: 'var(--color-honey)', borderRadius: 'var(--radius-lg)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <BarChart3 size={17} style={{ color: 'var(--color-ink)' }} />
+            <div style={{ width: 34, height: 34, background: 'var(--color-honey)', borderRadius: 'var(--radius-lg)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+              <BarChart3 size={16} style={{ color: 'var(--color-ink)' }} />
             </div>
-            <h2 style={{ fontSize: 17, fontWeight: 600, color: 'var(--color-ink)', letterSpacing: '-0.1px' }}>{title}</h2>
+            <h2 style={{ fontSize: 16, fontWeight: 600, color: 'var(--color-ink)', letterSpacing: '-0.1px' }}>{title}</h2>
           </div>
-          <button onClick={onClose} style={{ width: 32, height: 32, display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: 'var(--radius-lg)', border: '1px solid rgba(18,23,24,0.1)', background: 'transparent', cursor: 'pointer', color: 'rgba(18,23,24,0.5)' }}>
-            <X size={15} />
+          <button onClick={onClose} style={{ width: 30, height: 30, display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: 'var(--radius-lg)', border: '1px solid rgba(18,23,24,0.1)', background: 'transparent', cursor: 'pointer', color: 'rgba(18,23,24,0.5)', flexShrink: 0 }}>
+            <X size={14} />
           </button>
         </div>
         {/* Body */}
         <form onSubmit={onSubmit}>
-          <div style={{ padding: '22px 28px', display: 'flex', flexDirection: 'column', gap: 16, maxHeight: '65vh', overflowY: 'auto' }}>
+          <div style={{ padding: '20px 24px', display: 'flex', flexDirection: 'column', gap: 16, maxHeight: '60vh', overflowY: 'auto' }}>
             {children}
           </div>
           {/* Footer */}
-          <div style={{ padding: '16px 28px 22px', borderTop: '1px solid rgba(18,23,24,0.08)', display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
-            <button type="button" onClick={onClose} disabled={busy} className="btn-ghost" style={{ fontSize: 14, padding: '9px 18px' }}>Cancel</button>
-            <button type="submit" disabled={busy} className="btn-primary" style={{ fontSize: 14, padding: '9px 20px' }}>
+          <div style={{ padding: '14px 24px 20px', borderTop: '1px solid rgba(18,23,24,0.08)', display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
+            <button type="button" onClick={onClose} disabled={busy} className="btn-ghost" style={{ fontSize: 14, padding: '9px 16px' }}>Cancel</button>
+            <button type="submit" disabled={busy} className="btn-primary" style={{ fontSize: 14, padding: '9px 18px' }}>
               {busy ? <><Loader2 size={14} style={{ animation: 'spin 1s linear infinite' }} />Saving…</> : submitLabel}
             </button>
           </div>
@@ -153,7 +227,7 @@ function CreateModal({ onClose, onSuccess }: { onClose: () => void; onSuccess: (
   return (
     <ModalShell title="Add Grade" onClose={onClose} busy={busy} submitLabel="Create Grade" onSubmit={handleSubmit(onSubmit)}>
       {apiErr && <ApiError msg={apiErr} />}
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+      <div className="grade-form-row">
         <FormField label="Grade Name" required icon={BarChart3} error={errors.name?.message}>
           <input {...register('name')} placeholder="e.g. Grade A" style={inp(!!errors.name)} />
         </FormField>
@@ -162,7 +236,7 @@ function CreateModal({ onClose, onSuccess }: { onClose: () => void; onSuccess: (
         </FormField>
       </div>
       <FormField label="Description" icon={FileText} error={errors.description?.message}>
-        <textarea {...register('description')} placeholder="Brief description of this grade (optional)" rows={3} style={{ ...inp(!!errors.description), resize: 'vertical', minHeight: 80 }} />
+        <textarea {...register('description')} placeholder="Brief description (optional)" rows={3} style={{ ...inp(!!errors.description), resize: 'vertical', minHeight: 72 }} />
       </FormField>
     </ModalShell>
   );
@@ -177,12 +251,7 @@ function EditModal({ grade, onClose, onSuccess }: { grade: GradeDto; onClose: ()
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const { register, handleSubmit, formState: { errors, isSubmitting }, watch, setValue } = useForm<any>({
     resolver: zodResolver(updateSchema),
-    defaultValues: {
-      name: grade.name,
-      code: grade.code,
-      description: grade.description,
-      isActive: grade.isActive,
-    },
+    defaultValues: { name: grade.name, code: grade.code, description: grade.description, isActive: grade.isActive },
   });
 
   const isActive = watch('isActive');
@@ -200,7 +269,7 @@ function EditModal({ grade, onClose, onSuccess }: { grade: GradeDto; onClose: ()
   return (
     <ModalShell title="Edit Grade" onClose={onClose} busy={busy} submitLabel="Save Changes" onSubmit={handleSubmit(onSubmit)}>
       {apiErr && <ApiError msg={apiErr} />}
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+      <div className="grade-form-row">
         <FormField label="Grade Name" required icon={BarChart3} error={errors.name?.message}>
           <input {...register('name')} placeholder="e.g. Grade A" style={inp(!!errors.name)} />
         </FormField>
@@ -209,16 +278,15 @@ function EditModal({ grade, onClose, onSuccess }: { grade: GradeDto; onClose: ()
         </FormField>
       </div>
       <FormField label="Description" icon={FileText} error={errors.description?.message}>
-        <textarea {...register('description')} placeholder="Brief description of this grade (optional)" rows={3} style={{ ...inp(!!errors.description), resize: 'vertical', minHeight: 80 }} />
+        <textarea {...register('description')} placeholder="Brief description (optional)" rows={3} style={{ ...inp(!!errors.description), resize: 'vertical', minHeight: 72 }} />
       </FormField>
-      {/* Active toggle */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 14px', borderRadius: 'var(--radius-lg)', border: '1px solid rgba(18,23,24,0.1)', background: 'var(--color-linen)' }}>
         <div>
           <div style={{ fontSize: 14, fontWeight: 500, color: 'var(--color-ink)' }}>Active Status</div>
           <div style={{ fontSize: 12, color: 'rgba(18,23,24,0.45)', marginTop: 2 }}>Inactive grades are hidden from dropdowns</div>
         </div>
-        <button type="button" onClick={() => setValue('isActive', !isActive)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: isActive ? '#059669' : 'rgba(18,23,24,0.3)', display: 'flex', alignItems: 'center', padding: 0 }}>
-          {isActive ? <ToggleRight size={32} /> : <ToggleLeft size={32} />}
+        <button type="button" onClick={() => setValue('isActive', !isActive)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: isActive ? '#059669' : 'rgba(18,23,24,0.3)', display: 'flex', alignItems: 'center', padding: 4 }}>
+          {isActive ? <ToggleRight size={30} /> : <ToggleLeft size={30} />}
         </button>
       </div>
     </ModalShell>
@@ -235,8 +303,12 @@ function ViewModal({ id, onClose, onEdit }: { id: number; onClose: () => void; o
   const g = data;
 
   return (
-    <div onClick={(e) => e.target === e.currentTarget && onClose()} style={{ position: 'fixed', inset: 0, background: 'rgba(18,23,24,0.45)', zIndex: 200, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
-      <div className="card" style={{ width: '100%', maxWidth: 420, padding: 0, overflow: 'hidden' }}>
+    <div
+      className="grade-modal-wrap"
+      onClick={(e) => e.target === e.currentTarget && onClose()}
+      style={{ position: 'fixed', inset: 0, background: 'rgba(18,23,24,0.45)', zIndex: 200, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}
+    >
+      <div className="card grade-modal-box">
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '20px 24px 16px', borderBottom: '1px solid rgba(18,23,24,0.08)' }}>
           <h2 style={{ fontSize: 16, fontWeight: 600, color: 'var(--color-ink)' }}>Grade Details</h2>
           <button onClick={onClose} style={{ width: 30, height: 30, display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: 'var(--radius-lg)', border: '1px solid rgba(18,23,24,0.1)', background: 'transparent', cursor: 'pointer', color: 'rgba(18,23,24,0.5)' }}>
@@ -248,12 +320,12 @@ function ViewModal({ id, onClose, onEdit }: { id: number; onClose: () => void; o
           {isError && <p style={{ color: '#dc2626', fontSize: 14 }}>Failed to load grade details.</p>}
           {g && (
             <div>
-              <div style={{ background: hueFromName(g.name), borderRadius: 'var(--radius-lg)', padding: '16px 18px', display: 'flex', alignItems: 'center', gap: 14, marginBottom: 20 }}>
-                <div style={{ width: 52, height: 52, borderRadius: 'var(--radius-lg)', background: 'rgba(255,255,255,0.6)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 18, fontWeight: 700, color: 'var(--color-ink)', flexShrink: 0 }}>
+              <div style={{ background: hueFromName(g.name), borderRadius: 'var(--radius-lg)', padding: '14px 16px', display: 'flex', alignItems: 'center', gap: 12, marginBottom: 18 }}>
+                <div style={{ width: 48, height: 48, borderRadius: 'var(--radius-lg)', background: 'rgba(255,255,255,0.6)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 17, fontWeight: 700, color: 'var(--color-ink)', flexShrink: 0 }}>
                   {initials(g.name)}
                 </div>
-                <div>
-                  <h3 style={{ fontSize: 18, fontWeight: 600, color: 'var(--color-ink)' }}>{g.name}</h3>
+                <div style={{ minWidth: 0 }}>
+                  <h3 style={{ fontSize: 16, fontWeight: 600, color: 'var(--color-ink)', wordBreak: 'break-word' }}>{g.name}</h3>
                   <span className={g.isActive ? 'badge-success' : 'badge-neutral'} style={{ marginTop: 4, display: 'inline-block' }}>
                     {g.isActive ? 'Active' : 'Inactive'}
                   </span>
@@ -265,10 +337,10 @@ function ViewModal({ id, onClose, onEdit }: { id: number; onClose: () => void; o
                 { icon: FileText,  label: 'Description', value: g.description || '—' },
                 { icon: BarChart3, label: 'Created By',  value: g.createdBy || '—' },
               ].map(({ icon: Icon, label, value }) => (
-                <div key={label} style={{ display: 'flex', gap: 12, padding: '11px 0', borderBottom: '1px solid rgba(18,23,24,0.06)' }}>
+                <div key={label} style={{ display: 'flex', gap: 12, padding: '10px 0', borderBottom: '1px solid rgba(18,23,24,0.06)' }}>
                   <Icon size={14} style={{ color: 'rgba(18,23,24,0.35)', flexShrink: 0, marginTop: 1 }} />
-                  <div>
-                    <div style={{ fontSize: 11, fontWeight: 600, color: 'rgba(18,23,24,0.4)', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 3 }}>{label}</div>
+                  <div style={{ minWidth: 0 }}>
+                    <div style={{ fontSize: 11, fontWeight: 600, color: 'rgba(18,23,24,0.4)', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 2 }}>{label}</div>
                     <div style={{ fontSize: 14, color: 'var(--color-ink)', wordBreak: 'break-word' }}>{value}</div>
                   </div>
                 </div>
@@ -277,10 +349,10 @@ function ViewModal({ id, onClose, onEdit }: { id: number; onClose: () => void; o
           )}
         </div>
         {g && (
-          <div style={{ padding: '14px 24px 20px', borderTop: '1px solid rgba(18,23,24,0.08)', display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
-            <button onClick={onClose} className="btn-ghost" style={{ fontSize: 13, padding: '8px 16px' }}>Close</button>
-            <button onClick={() => { onClose(); onEdit(); }} className="btn-primary" style={{ fontSize: 13, padding: '8px 16px' }}>
-              <Edit2 size={13} /> Edit Grade
+          <div style={{ padding: '12px 24px 18px', borderTop: '1px solid rgba(18,23,24,0.08)', display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
+            <button onClick={onClose} className="btn-ghost" style={{ fontSize: 13, padding: '8px 14px' }}>Close</button>
+            <button onClick={() => { onClose(); onEdit(); }} className="btn-primary" style={{ fontSize: 13, padding: '8px 14px' }}>
+              <Edit2 size={13} /> Edit
             </button>
           </div>
         )}
@@ -303,19 +375,23 @@ function DeleteModal({ grade, onClose, onDeleted }: { grade: GradeDto; onClose: 
   });
 
   return (
-    <div onClick={(e) => e.target === e.currentTarget && onClose()} style={{ position: 'fixed', inset: 0, background: 'rgba(18,23,24,0.45)', zIndex: 200, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
-      <div className="card" style={{ width: '100%', maxWidth: 380, padding: '28px 28px 24px' }}>
-        <div style={{ width: 44, height: 44, background: '#fee2e2', borderRadius: 'var(--radius-lg)', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 16 }}>
-          <AlertTriangle size={20} style={{ color: '#dc2626' }} />
+    <div
+      className="grade-modal-wrap"
+      onClick={(e) => e.target === e.currentTarget && onClose()}
+      style={{ position: 'fixed', inset: 0, background: 'rgba(18,23,24,0.45)', zIndex: 200, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}
+    >
+      <div className="card" style={{ width: '100%', maxWidth: 360, padding: '26px 24px 22px' }}>
+        <div style={{ width: 42, height: 42, background: '#fee2e2', borderRadius: 'var(--radius-lg)', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 14 }}>
+          <AlertTriangle size={19} style={{ color: '#dc2626' }} />
         </div>
-        <h3 style={{ fontSize: 17, fontWeight: 600, color: 'var(--color-ink)', marginBottom: 8 }}>Delete "{grade.name}"?</h3>
-        <p style={{ fontSize: 14, color: 'rgba(18,23,24,0.55)', lineHeight: 1.5, marginBottom: 6 }}>
+        <h3 style={{ fontSize: 16, fontWeight: 600, color: 'var(--color-ink)', marginBottom: 7, wordBreak: 'break-word' }}>Delete "{grade.name}"?</h3>
+        <p style={{ fontSize: 14, color: 'rgba(18,23,24,0.55)', lineHeight: 1.5 }}>
           This action is <strong>permanent</strong> and cannot be undone.
         </p>
-        {err && <div style={{ background: '#fee2e2', borderRadius: 'var(--radius-lg)', padding: '10px 14px', fontSize: 13, color: '#991b1b', marginTop: 10 }}>{err}</div>}
-        <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end', marginTop: 20 }}>
-          <button onClick={onClose} disabled={del.isPending} className="btn-ghost" style={{ fontSize: 14, padding: '9px 18px' }}>Cancel</button>
-          <button onClick={() => del.mutate()} disabled={del.isPending} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '9px 18px', background: '#dc2626', color: '#fff', border: 'none', borderRadius: 'var(--radius-buttons)', cursor: del.isPending ? 'not-allowed' : 'pointer', fontSize: 14, fontWeight: 500, opacity: del.isPending ? 0.7 : 1 }}>
+        {err && <div style={{ background: '#fee2e2', borderRadius: 'var(--radius-lg)', padding: '10px 12px', fontSize: 13, color: '#991b1b', marginTop: 12 }}>{err}</div>}
+        <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', marginTop: 18 }}>
+          <button onClick={onClose} disabled={del.isPending} className="btn-ghost" style={{ fontSize: 14, padding: '9px 16px' }}>Cancel</button>
+          <button onClick={() => del.mutate()} disabled={del.isPending} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '9px 16px', background: '#dc2626', color: '#fff', border: 'none', borderRadius: 'var(--radius-buttons)', cursor: del.isPending ? 'not-allowed' : 'pointer', fontSize: 14, fontWeight: 500, opacity: del.isPending ? 0.7 : 1 }}>
             {del.isPending ? <><Loader2 size={14} style={{ animation: 'spin 1s linear infinite' }} />Deleting…</> : <><Trash2 size={14} />Delete</>}
           </button>
         </div>
@@ -330,38 +406,43 @@ function GradeRow({ grade, onView, onEdit, onDelete }: { grade: GradeDto; onView
   const bg = hueFromName(grade.name);
   return (
     <div
-      className="card"
-      style={{ padding: '14px 18px', display: 'flex', alignItems: 'center', gap: 14, transition: 'border-color 0.15s' }}
+      className="card grade-row"
       onMouseEnter={(e) => ((e.currentTarget as HTMLElement).style.borderColor = 'rgba(18,23,24,0.18)')}
       onMouseLeave={(e) => ((e.currentTarget as HTMLElement).style.borderColor = 'rgba(18,23,24,0.08)')}
     >
       {/* Avatar */}
-      <div style={{ width: 42, height: 42, borderRadius: 'var(--radius-lg)', background: bg, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 14, fontWeight: 700, color: 'var(--color-ink)', flexShrink: 0 }}>
+      <div className="grade-row-avatar" style={{ background: bg }}>
         {initials(grade.name)}
       </div>
-      {/* Info */}
-      <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={{ fontSize: 14, fontWeight: 500, color: 'var(--color-ink)', marginBottom: 2 }}>{grade.name}</div>
-        <div style={{ fontSize: 12, color: 'rgba(18,23,24,0.45)' }}>
-          {grade.code && <span style={{ fontFamily: 'monospace', background: 'rgba(18,23,24,0.06)', borderRadius: 4, padding: '1px 6px', marginRight: 8 }}>{grade.code}</span>}
-          {grade.description && <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{grade.description}</span>}
+
+      {/* Name + meta */}
+      <div className="grade-row-info">
+        <div className="grade-row-name">{grade.name}</div>
+        <div className="grade-row-meta">
+          {grade.code && <span className="grade-code-chip">{grade.code}</span>}
+          {grade.description && <span className="grade-row-desc">{grade.description}</span>}
         </div>
       </div>
-      {/* Badge */}
-      <span className={grade.isActive ? 'badge-success' : 'badge-neutral'} style={{ fontSize: 11, flexShrink: 0 }}>
-        {grade.isActive ? 'Active' : 'Inactive'}
-      </span>
-      {/* Actions */}
-      <div style={{ display: 'flex', gap: 4, flexShrink: 0 }}>
-        {[
-          { icon: Eye,    cb: onView,   danger: false, title: 'View'   },
-          { icon: Edit2,  cb: onEdit,   danger: false, title: 'Edit'   },
-          { icon: Trash2, cb: onDelete, danger: true,  title: 'Delete' },
-        ].map(({ icon: Icon, cb, danger, title }) => (
-          <button key={title} onClick={cb} title={title} style={{ width: 30, height: 30, display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: 'var(--radius-lg)', border: `1px solid ${danger ? 'rgba(220,38,38,0.2)' : 'rgba(18,23,24,0.12)'}`, background: 'transparent', cursor: 'pointer', color: danger ? '#dc2626' : 'rgba(18,23,24,0.5)' }}>
-            <Icon size={13} />
-          </button>
-        ))}
+
+      {/* Badge + actions — wraps below on mobile */}
+      <div className="grade-row-right">
+        <span className={grade.isActive ? 'badge-success' : 'badge-neutral'} style={{ fontSize: 11, whiteSpace: 'nowrap' }}>
+          {grade.isActive ? 'Active' : 'Inactive'}
+        </span>
+        <div className="grade-row-actions">
+          {([
+            { icon: Eye,    cb: onView,   danger: false, title: 'View'   },
+            { icon: Edit2,  cb: onEdit,   danger: false, title: 'Edit'   },
+            { icon: Trash2, cb: onDelete, danger: true,  title: 'Delete' },
+          ] as const).map(({ icon: Icon, cb, danger, title }) => (
+            <button
+              key={title} onClick={cb} title={title}
+              style={{ width: 30, height: 30, display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: 'var(--radius-lg)', border: `1px solid ${danger ? 'rgba(220,38,38,0.2)' : 'rgba(18,23,24,0.12)'}`, background: 'transparent', cursor: 'pointer', color: danger ? '#dc2626' : 'rgba(18,23,24,0.5)' }}
+            >
+              <Icon size={13} />
+            </button>
+          ))}
+        </div>
       </div>
     </div>
   );
@@ -395,90 +476,94 @@ export function GradesPage() {
       (g.description ?? '').toLowerCase().includes(search.toLowerCase())
     );
 
-  const total        = data?.length ?? 0;
-  const activeCount  = data?.filter((g) => g.isActive).length ?? 0;
+  const total         = data?.length ?? 0;
+  const activeCount   = data?.filter((g) => g.isActive).length ?? 0;
   const inactiveCount = total - activeCount;
 
   return (
     <>
-      <style>{`
-        @keyframes spin    { to { transform: rotate(360deg); } }
-        @keyframes slideUp { from { opacity:0;transform:translateY(12px);} to {opacity:1;transform:translateY(0);} }
-        @keyframes pulse   { 0%,100%{opacity:.6} 50%{opacity:.3} }
-      `}</style>
+      <style>{RESPONSIVE_CSS}</style>
 
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
 
         {/* ── Page header ── */}
-        <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', flexWrap: 'wrap', gap: 14 }}>
+        <div className="grade-page-header">
           <div>
-            <h1 style={{ fontSize: 26, fontWeight: 500, letterSpacing: '-0.22px', color: 'var(--color-ink)', marginBottom: 4 }}>Grades</h1>
-            <p style={{ fontSize: 14, color: 'rgba(18,23,24,0.5)' }}>
+            <h1 className="grade-page-title" style={{ fontSize: 24, fontWeight: 500, letterSpacing: '-0.2px', color: 'var(--color-ink)', marginBottom: 3 }}>Grades</h1>
+            <p style={{ fontSize: 13, color: 'rgba(18,23,24,0.5)' }}>
               {isLoading ? 'Loading…' : `${total} grades · ${activeCount} active`}
             </p>
           </div>
-          <button className="btn-primary" onClick={() => setModal({ type: 'create' })} style={{ fontSize: 14, padding: '10px 20px' }}>
-            <Plus size={15} /> Add Grade
+          <button className="btn-primary grade-add-btn" onClick={() => setModal({ type: 'create' })} style={{ fontSize: 14, padding: '10px 18px', whiteSpace: 'nowrap' }}>
+            <Plus size={14} /> Add Grade
           </button>
         </div>
 
         {/* ── Stat filter tabs ── */}
         {!isLoading && !isError && total > 0 && (
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))', gap: 12 }}>
+          <div className="grade-stat-grid">
             {([
               { label: 'Total',    value: total,         key: 'all'      as const },
               { label: 'Active',   value: activeCount,   key: 'active'   as const },
               { label: 'Inactive', value: inactiveCount, key: 'inactive' as const },
             ] as const).map((s) => (
-              <button key={s.key} onClick={() => setFilterActive(s.key)} style={{ background: filterActive === s.key ? 'var(--color-honey)' : 'var(--color-paper)', border: `1px solid ${filterActive === s.key ? 'transparent' : 'rgba(18,23,24,0.08)'}`, borderRadius: 'var(--radius-cards)', padding: '13px 16px', textAlign: 'left', cursor: 'pointer', transition: 'all 0.15s' }}>
-                <div style={{ fontSize: 22, fontWeight: 500, color: 'var(--color-ink)', letterSpacing: '-0.15px' }}>{s.value}</div>
-                <div style={{ fontSize: 12, color: 'rgba(18,23,24,0.5)', marginTop: 2 }}>{s.label}</div>
+              <button
+                key={s.key}
+                className="grade-stat-btn"
+                onClick={() => setFilterActive(s.key)}
+                style={{ background: filterActive === s.key ? 'var(--color-honey)' : 'var(--color-paper)', border: `1px solid ${filterActive === s.key ? 'transparent' : 'rgba(18,23,24,0.08)'}`, borderRadius: 'var(--radius-cards)', padding: '12px 14px', textAlign: 'left', cursor: 'pointer', transition: 'all 0.15s' }}
+              >
+                <div className="grade-stat-num" style={{ fontSize: 20, fontWeight: 500, color: 'var(--color-ink)', letterSpacing: '-0.1px' }}>{s.value}</div>
+                <div style={{ fontSize: 11, color: 'rgba(18,23,24,0.5)', marginTop: 2 }}>{s.label}</div>
               </button>
             ))}
           </div>
         )}
 
         {/* ── Search bar ── */}
-        <div className="card" style={{ padding: '13px 16px', display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
-          <div style={{ position: 'relative', flex: '1 1 200px', minWidth: 0 }}>
-            <Search size={14} style={{ position: 'absolute', left: 11, top: '50%', transform: 'translateY(-50%)', color: 'rgba(18,23,24,0.35)' }} />
-            <input type="text" placeholder="Search by name, code or description…" value={search} onChange={(e) => setSearch(e.target.value)}
-              style={{ width: '100%', padding: '8px 10px 8px 33px', borderRadius: 'var(--radius-lg)', border: '1px solid rgba(18,23,24,0.1)', background: 'var(--color-linen)', fontSize: 14, color: 'var(--color-ink)', outline: 'none', fontFamily: 'inherit' }} />
+        <div className="card grade-search-wrap">
+          <div className="grade-search-inner">
+            <Search size={14} style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', color: 'rgba(18,23,24,0.35)' }} />
+            <input
+              type="text"
+              placeholder="Search by name, code or description…"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              style={{ width: '100%', padding: '8px 10px 8px 32px', borderRadius: 'var(--radius-lg)', border: '1px solid rgba(18,23,24,0.1)', background: 'var(--color-linen)', fontSize: 14, color: 'var(--color-ink)', outline: 'none', fontFamily: 'inherit', boxSizing: 'border-box' }}
+            />
           </div>
-          <button onClick={() => refetch()} title="Refresh" style={{ width: 36, height: 36, display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: 'var(--radius-lg)', border: '1px solid rgba(18,23,24,0.1)', background: 'transparent', cursor: 'pointer', color: 'rgba(18,23,24,0.45)', flexShrink: 0 }}>
+          <button onClick={() => refetch()} title="Refresh" style={{ width: 34, height: 34, display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: 'var(--radius-lg)', border: '1px solid rgba(18,23,24,0.1)', background: 'transparent', cursor: 'pointer', color: 'rgba(18,23,24,0.45)', flexShrink: 0 }}>
             <RefreshCw size={14} />
           </button>
         </div>
 
-        {/* ── Loading skeletons ── */}
+        {/* ── Skeletons ── */}
         {isLoading && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-            {[1, 2, 3, 4].map((i) => (
-              <div key={i} style={{ height: 70, background: 'var(--color-paper)', borderRadius: 'var(--radius-cards)', border: '1px solid rgba(18,23,24,0.08)', animation: 'pulse 1.5s ease-in-out infinite' }} />
-            ))}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            {[1, 2, 3, 4].map((i) => <div key={i} className="grade-skeleton" />)}
           </div>
         )}
 
         {/* ── Error ── */}
         {isError && !isLoading && (
-          <div className="card" style={{ padding: '40px 24px', textAlign: 'center' }}>
-            <AlertTriangle size={36} style={{ color: '#f87171', margin: '0 auto 12px' }} />
-            <p style={{ fontSize: 15, fontWeight: 500, color: 'var(--color-ink)', marginBottom: 4 }}>Failed to load grades</p>
-            <p style={{ fontSize: 13, color: 'rgba(18,23,24,0.45)', marginBottom: 20 }}>Check your connection and try again.</p>
-            <button onClick={() => refetch()} className="btn-primary" style={{ fontSize: 14, padding: '9px 18px' }}><RefreshCw size={14} /> Retry</button>
+          <div className="card" style={{ padding: '36px 20px', textAlign: 'center' }}>
+            <AlertTriangle size={32} style={{ color: '#f87171', margin: '0 auto 10px' }} />
+            <p style={{ fontSize: 14, fontWeight: 500, color: 'var(--color-ink)', marginBottom: 4 }}>Failed to load grades</p>
+            <p style={{ fontSize: 13, color: 'rgba(18,23,24,0.45)', marginBottom: 16 }}>Check your connection and try again.</p>
+            <button onClick={() => refetch()} className="btn-primary" style={{ fontSize: 13, padding: '9px 16px' }}><RefreshCw size={13} /> Retry</button>
           </div>
         )}
 
         {/* ── Empty state ── */}
         {!isLoading && !isError && grades.length === 0 && (
-          <div className="card" style={{ padding: '72px 40px', textAlign: 'center' }}>
-            <div style={{ width: 64, height: 64, background: 'var(--color-honey)', borderRadius: 'var(--radius-xl)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 18px' }}>
-              <BarChart3 size={28} style={{ color: 'var(--color-ink)' }} />
+          <div className="card" style={{ padding: '56px 24px', textAlign: 'center' }}>
+            <div style={{ width: 56, height: 56, background: 'var(--color-honey)', borderRadius: 'var(--radius-xl)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 16px' }}>
+              <BarChart3 size={24} style={{ color: 'var(--color-ink)' }} />
             </div>
-            <h2 style={{ fontSize: 18, fontWeight: 500, color: 'var(--color-ink)', marginBottom: 6 }}>
+            <h2 style={{ fontSize: 16, fontWeight: 500, color: 'var(--color-ink)', marginBottom: 6 }}>
               {search || filterActive !== 'all' ? 'No grades match your search' : 'No grades yet'}
             </h2>
-            <p style={{ fontSize: 14, color: 'rgba(18,23,24,0.45)', maxWidth: 340, margin: '0 auto 24px' }}>
+            <p style={{ fontSize: 13, color: 'rgba(18,23,24,0.45)', maxWidth: 300, margin: '0 auto 20px' }}>
               {search || filterActive !== 'all' ? 'Try adjusting your filters or search term.' : 'Create your first grade to get started.'}
             </p>
             {!search && filterActive === 'all' && (
@@ -492,13 +577,13 @@ export function GradesPage() {
         {/* ── List ── */}
         {!isLoading && !isError && grades.length > 0 && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-            {grades.map((grade) => (
+            {grades.map((g) => (
               <GradeRow
-                key={grade.id}
-                grade={grade}
-                onView={()   => setModal({ type: 'view',   id: grade.id })}
-                onEdit={()   => setModal({ type: 'edit',   grade })}
-                onDelete={() => setModal({ type: 'delete', grade })}
+                key={g.id}
+                grade={g}
+                onView={()   => setModal({ type: 'view',   id: g.id })}
+                onEdit={()   => setModal({ type: 'edit',   grade: g })}
+                onDelete={() => setModal({ type: 'delete', grade: g })}
               />
             ))}
           </div>

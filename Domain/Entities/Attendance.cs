@@ -13,6 +13,8 @@ namespace Domain.Entities
         public AttendanceStatus Status { get; set; } = AttendanceStatus.Present;
         public decimal? WorkHours { get; set; }
         public decimal? OTHours { get; set; }
+        public int LateMinutes { get; set; }
+        public string? Remarks { get; set; }
         public int ShiftId { get; set; }
         public bool IsManualEntry { get; set; } = false;
         public virtual Employee Employee { get; set; } = null!;

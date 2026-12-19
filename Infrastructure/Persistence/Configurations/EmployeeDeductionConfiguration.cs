@@ -14,6 +14,7 @@ namespace Infrastructure.Persistence.Configurations
             builder.HasOne(e => e.Deduction).WithMany().HasForeignKey(e => e.DeductionId).OnDelete(DeleteBehavior.Restrict);
             builder.HasOne(e => e.Employee).WithMany().HasForeignKey(e => e.EmployeeId).OnDelete(DeleteBehavior.Restrict);
             builder.Property(e => e.Amount).HasPrecision(18, 4);
+            builder.HasIndex(e => new { e.EmployeeId, e.DeductionId }).IsUnique();
         }
     }
 }

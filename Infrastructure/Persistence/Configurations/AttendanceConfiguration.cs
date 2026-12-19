@@ -16,6 +16,9 @@ namespace Infrastructure.Persistence.Configurations
             builder.HasKey(x => x.Id);
             builder.Property(e => e.WorkHours).HasPrecision(18, 4);
             builder.Property(e => e.OTHours).HasPrecision(18, 4);
+            builder.Property(e => e.Remarks).HasMaxLength(300);
+            builder.HasIndex(e => new { e.EmployeeId, e.AttendanceDate }).IsUnique();
+            builder.HasIndex(e => e.AttendanceDate);
             builder.HasOne(e => e.Shift).WithMany().HasForeignKey(e => e.ShiftId).OnDelete(DeleteBehavior.Restrict);
             builder.HasOne(e=>e.Employee).WithMany().HasForeignKey(e=>e.EmployeeId).OnDelete(DeleteBehavior.Restrict);
             builder.Property(e => e.Status)

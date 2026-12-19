@@ -1,4 +1,4 @@
-﻿using Domain.Common;
+using Domain.Common;
 using Domain.Enums;
 
 
@@ -38,7 +38,15 @@ namespace Domain.Entities
         public string? BankBranchCode { get; set; } = string.Empty;
         public string? TaxNumber { get; set; } = string.Empty;
         public string? PhotoPath { get; set; } = string.Empty;
+        public string? MaritalStatus { get; set; }
+        public string? EmergencyContactName { get; set; }
+        public string? EmergencyContactPhone { get; set; }
         public int? UserId { get; set; }
+        /// <summary>Owning company (tenant). Null only for legacy rows before backfill.</summary>
+        public int? CompanyId { get; set; }
+        public virtual Company? Company { get; set; }
+        /// <summary>Stable key from a connected product (e.g. mytecherp:emp:15).</summary>
+        public string? ExternalEmployeeKey { get; set; }
         public bool IsActive { get; set; } = true;
         public virtual Department Department { get; set; } = null!;
         public virtual Designation Designation { get; set; } = null!;

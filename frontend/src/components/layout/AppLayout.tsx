@@ -1,11 +1,37 @@
-import { useState, useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Outlet } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
+import { Search } from 'lucide-react';
 import { Sidebar, TopBar } from './Sidebar';
+import { NotificationBell } from './NotificationBell';
+import { CommandPalette } from './CommandPalette';
+import { Toaster } from '@/components/ui';
+import { useAuthStore } from '@/store/authStore';
+import { authService } from '@/services/authService';
 
 export function AppLayout() {
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
   const [isMobile, setIsMobile] = useState(window.innerWidth < 768);
+  const { user, isAuthenticated, setProfile } = useAuthStore();
+
+  const meQuery = useQuery({
+    queryKey: ['me', user?.userId],
+    queryFn: () => authService.me().then((r) => r.data),
+    enabled: isAuthenticated && Boolean(user?.userId),
+    staleTime: 1000 * 60 * 5,
+  });
+
+  useEffect(() => {
+    if (meQuery.data) {
+      setProfile({
+        employeeId: meQuery.data.employeeId,
+        roles: meQuery.data.roles,
+        permissions: meQuery.data.permissions,
+      });
+    }
+  }, [meQuery.data, setProfile]);
 
   useEffect(() => {
     const handleResize = () => {
@@ -55,18 +81,71 @@ export function AppLayout() {
           flexDirection: 'column',
         }}
       >
-        {isMobile && <TopBar onMenuToggle={() => setMobileOpen(true)} />}
+        {isMobile ? (
+          <TopBar
+            onMenuToggle={() => setMobileOpen(true)}
+            actions={
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                <button
+                  type="button"
+                  className="ui-icon-btn"
+                  aria-label="Quick search"
+                  onClick={() => setPaletteOpen(true)}
+                >
+                  <Search size={16} />
+                </button>
+                <NotificationBell />
+              </div>
+            }
+          />
+        ) : (
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'flex-end',
+              gap: 10,
+              padding: '14px 32px 0',
+            }}
+          >
+            <button
+              type="button"
+              onClick={() => setPaletteOpen(true)}
+              className="btn-ghost"
+              style={{ padding: '7px 12px', fontSize: 13, gap: 8 }}
+            >
+              <Search size={14} />
+              <span>Search…</span>
+              <kbd
+                style={{
+                  fontSize: 11,
+                  padding: '1px 6px',
+                  borderRadius: 4,
+                  background: 'var(--color-linen)',
+                  border: '1px solid rgba(18,23,24,0.14)',
+                }}
+              >
+                Ctrl K
+              </kbd>
+            </button>
+            <NotificationBell />
+          </div>
+        )}
 
         <main
           style={{
             flex: 1,
-            padding: isMobile ? '20px 16px' : '32px',
+            padding: isMobile ? '20px 16px' : '24px 32px 32px',
             maxWidth: '100%',
+            minWidth: 0,
           }}
         >
           <Outlet />
         </main>
       </div>
+
+      <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} />
+      <Toaster />
     </div>
   );
 }

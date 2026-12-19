@@ -3,17 +3,17 @@ import type { Company, CreateCompanyDto, UpdateCompanyDto, ApiResponse } from '@
 
 export const companyService = {
   getAll: () =>
-    api.get<ApiResponse<Company[]>>('/company').then((r) => r.data),
+    api.get<ApiResponse<Company[]>>('/companies').then((r) => r.data),
 
   getById: (id: number) =>
-    api.get<ApiResponse<Company>>(`/company/${id}`).then((r) => r.data),
+    api.get<ApiResponse<Company>>(`/companies/${id}`).then((r) => r.data),
 
   create: (data: CreateCompanyDto) =>
-    api.post<ApiResponse<Company>>('/company', data).then((r) => r.data),
+    api.post<ApiResponse<Company>>('/companies', data).then((r) => r.data),
 
   update: (id: number, data: UpdateCompanyDto) =>
-    api.put<ApiResponse<Company>>(`/company/${id}`, data).then((r) => r.data),
+    api.put<ApiResponse<Company>>(`/companies/${id}`, data).then((r) => r.data),
 
   delete: (id: number) =>
-    api.delete<ApiResponse<null>>(`/company/${id}`).then((r) => r.data),
+    api.delete<ApiResponse<null>>(`/companies/${id}`).then((r) => r.data),
 };

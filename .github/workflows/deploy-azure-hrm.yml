@@ -1,0 +1,44 @@
+name: Deploy Enterprise HRM API to Azure Web App
+
+on:
+  workflow_dispatch:
+    inputs:
+      webapp_name:
+        description: 'Azure Web App name (optional if AZURE_HRM_WEBAPP_NAME secret is set)'
+        required: false
+        default: ''
+
+jobs:
+  build-test-deploy:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Restore dependencies
+        run: dotnet restore HRPayroll.sln
+
+      - name: Build Release
+        run: dotnet build HRPayroll.sln --no-restore --configuration Release
+
+      - name: Run automated test suite
+        run: dotnet test HRPayroll.sln --no-build --configuration Release
+
+      - name: Publish Enterprise HRM API
+        run: dotnet publish EnterpriseHRM/HRPayroll.API.csproj --configuration Release -o ./publish_output
+
+      - name: Deploy to Azure Web App
+        if: ${{ secrets.AZURE_HRM_PUBLISH_PROFILE != '' }}
+        uses: azure/webapps-deploy@v3
+        with:
+          app-name: ${{ inputs.webapp_name != '' && inputs.webapp_name || secrets.AZURE_HRM_WEBAPP_NAME }}
+          publish-profile: ${{ secrets.AZURE_HRM_PUBLISH_PROFILE }}
+          package: ./publish_output

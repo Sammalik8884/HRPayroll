@@ -1,4 +1,4 @@
-﻿using Domain.Entities;
+using Domain.Entities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -17,6 +17,10 @@ namespace Infrastructure.Persistence.Configurations
             builder.Property(e => e.Email).HasMaxLength(100);
             builder.Property(e => e.LogoPath).HasMaxLength(100);
             builder.Property(e=>e.IsActive).IsRequired();
+            builder.Property(e => e.ExternalProduct).HasMaxLength(50);
+            builder.Property(e => e.ExternalTenantId).HasMaxLength(64);
+            builder.Property(e => e.Currency).IsRequired().HasMaxLength(8).HasDefaultValue("PKR");
+            builder.HasIndex(e => new { e.ExternalProduct, e.ExternalTenantId }).IsUnique().HasFilter("[ExternalProduct] IS NOT NULL AND [ExternalTenantId] IS NOT NULL AND [IsDeleted] = 0");
             builder.HasQueryFilter(e => !e.IsDeleted);
 
         }

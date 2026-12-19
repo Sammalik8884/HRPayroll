@@ -25,7 +25,9 @@ namespace Domain.Entities
         public decimal NetSalary { get; set; }
         public decimal PresentDays { get; set; } 
         public int AbsentDays { get; set; }
+        public int LateDays { get; set; }
         public decimal OvertimeHours { get; set; }
+        public string? BreakdownJson { get; set; }
         public virtual PayrollRun PayrollRun { get; set; } = null!;
         public virtual Employee Employee { get; set; } = null!;
 

@@ -15,6 +15,7 @@ namespace Infrastructure.Persistence.Configurations
             builder.HasQueryFilter(e => !e.IsDeleted);
             builder.Property(e => e.Name).IsRequired().HasMaxLength(100);
             builder.Property(e => e.Date).HasColumnType("datetime2");
+            builder.HasIndex(e => e.Date);
             builder.Property(e=>e.IsRecurringYearly).HasDefaultValue(false);
         }
     }

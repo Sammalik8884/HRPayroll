@@ -14,6 +14,7 @@ namespace Infrastructure.Persistence.Configurations
             builder.Property(e => e.OldBasicSalary).HasPrecision(18, 4);
             builder.Property(e => e.NewBasicSalary).HasPrecision(18, 4);
             builder.Property(e => e.EffectiveDate).HasColumnType("datetime2");
+            builder.HasIndex(e => new { e.EmployeeId, e.EffectiveDate });
             builder.HasQueryFilter(e => !e.IsDeleted);
 
 

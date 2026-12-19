@@ -9,6 +9,7 @@ import {
   AlertTriangle, RefreshCw, Eye,
 } from 'lucide-react';
 import { companyApi, type CompanyDto } from '@/services/companyApi';
+import { apiError } from '@/utils/format';
 
 // ─── Zod schemas ──────────────────────────────────────────────────────────────
 
@@ -139,7 +140,7 @@ function CreateModal({ onClose, onSuccess }: { onClose: () => void; onSuccess: (
   const mut = useMutation({
     mutationFn: companyApi.create,
     onSuccess: () => { qc.invalidateQueries({ queryKey: ['companies'] }); onSuccess(); },
-    onError: (e: any) => setApiErr(e?.response?.data?.message || 'Failed to create company'),
+    onError: (e: any) => setApiErr(apiError(e, 'Failed to create company')),
   });
 
   const onSubmit = (data: CreateForm) => { setApiErr(''); mut.mutate(data); };
@@ -187,7 +188,7 @@ function EditModal({ company, onClose, onSuccess }: { company: CompanyDto; onClo
   const mut = useMutation({
     mutationFn: (dto: UpdateForm) => companyApi.update(company.id, dto),
     onSuccess: () => { qc.invalidateQueries({ queryKey: ['companies'] }); onSuccess(); },
-    onError: (e: any) => setApiErr(e?.response?.data?.message || 'Failed to update company'),
+    onError: (e: any) => setApiErr(apiError(e, 'Failed to update company')),
   });
 
   const onSubmit = (data: UpdateForm) => { setApiErr(''); mut.mutate(data); };
@@ -275,6 +276,7 @@ function ViewModal({ id, onClose, onEdit }: { id: number; onClose: () => void; o
                 { icon: Mail,      label: 'Email',      value: company.email   || '—' },
                 { icon: Phone,     label: 'Phone',      value: company.phone   || '—' },
                 { icon: MapPin,    label: 'Address',    value: company.address || '—' },
+                { icon: Building2, label: 'Footprint',  value: `${company.departmentCount ?? 0} depts · ${company.employeeCount ?? 0} employees` },
                 { icon: Image,     label: 'Logo URL',   value: company.logoPath || '—' },
               ].map(({ icon: Icon, label, value }) => (
                 <div key={label} style={{ display: 'flex', gap: 12, padding: '11px 0', borderBottom: '1px solid rgba(18,23,24,0.06)' }}>
@@ -310,7 +312,7 @@ function DeleteModal({ company, onClose, onDeleted }: { company: CompanyDto; onC
   const del = useMutation({
     mutationFn: () => companyApi.remove(company.id),
     onSuccess: () => { qc.invalidateQueries({ queryKey: ['companies'] }); onDeleted(); },
-    onError: (e: any) => setErr(e?.response?.data?.message || 'Failed to delete company'),
+    onError: (e: any) => setErr(apiError(e, 'Failed to delete company')),
   });
 
   return (
@@ -390,6 +392,10 @@ function CompanyCard({ company, onView, onEdit, onDelete }: { company: CompanyDt
             <span style={{ fontSize: 13, color: 'rgba(18,23,24,0.65)', lineHeight: 1.4, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{company.address}</span>
           </div>
         )}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <Building2 size={12} style={{ color: 'rgba(18,23,24,0.35)', flexShrink: 0 }} />
+          <span style={{ fontSize: 13, color: 'rgba(18,23,24,0.65)' }}>{company.departmentCount ?? 0} depts · {company.employeeCount ?? 0} employees</span>
+        </div>
         {!company.email && !company.phone && !company.address && (
           <p style={{ fontSize: 13, color: 'rgba(18,23,24,0.3)', fontStyle: 'italic' }}>No contact details</p>
         )}

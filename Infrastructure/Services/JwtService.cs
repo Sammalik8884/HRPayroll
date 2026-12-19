@@ -1,4 +1,4 @@
-﻿
+
 
 using Application.Interfaces;
 using Domain.Entities;
@@ -26,7 +26,9 @@ namespace Infrastructure.Services
             new(ClaimTypes.Email, user.Email),
             new(ClaimTypes.Name, user.FullName)
             };
-            foreach (var userRole in user.UserRoles)
+            if (user.CompanyId.HasValue)
+                claims.Add(new Claim("company_id", user.CompanyId.Value.ToString()));
+            foreach (var userRole in user.UserRoles.Where(r => r.Role != null && r.Role.IsActive))
             {
                 claims.Add(new Claim(ClaimTypes.Role, userRole.Role.Name));
             }

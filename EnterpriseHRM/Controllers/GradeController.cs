@@ -21,11 +21,7 @@ namespace HRPayroll.API.Controllers
         public async Task<IActionResult> GetAllGrades()
         { 
             var grades = await _gradeService.GetAllAsync();
-            if(grades == null || !grades.Any())
-            {
-                return NotFound();
-            }
-            return Ok(ApiResponse<List<GradeDto>>.Ok(grades));
+            return Ok(ApiResponse<List<GradeDto>>.Ok(grades ?? new List<GradeDto>()));
         }
         [HttpGet("{id}")]
         public async Task<IActionResult> GetGradeById(int id)
@@ -56,15 +52,8 @@ namespace HRPayroll.API.Controllers
         [HttpDelete("{id}")]
         public async Task<IActionResult> DeleteGrade(int id)
         {
-            try {
-                await _gradeService.DeleteAsync(id);
-                return Ok(ApiResponse.OkNoData("Company deleted successfully"));
-            }
-             
-           catch (Exception ex)
-            {
-                return NotFound(ApiResponse.Fail(ex.Message));
-            }
+            await _gradeService.DeleteAsync(id);
+            return Ok(ApiResponse.OkNoData("Grade deleted successfully"));
         }
 
 

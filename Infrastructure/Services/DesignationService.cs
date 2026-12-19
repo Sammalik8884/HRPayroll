@@ -29,7 +29,7 @@ namespace Infrastructure.Services
             var designation = await _UnitOfWork.Repository<Designation>().GetIdAsync(id, ct);
             if (designation == null)
             {
-                throw new Exception("Designation not found");
+                throw new NotFoundException("Designation", id);
             }
             return new DesignationDto
             {
@@ -61,7 +61,7 @@ namespace Infrastructure.Services
             var designation = await _UnitOfWork.Repository<Designation>().GetIdAsync(id, ct);
             if (designation == null)
             {
-                throw new Exception("Designation not found");
+                throw new NotFoundException("Designation", id);
             }
             designation.Name = updateDesignationDto.Name;
             designation.Description = updateDesignationDto.Description;

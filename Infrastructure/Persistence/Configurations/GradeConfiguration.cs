@@ -1,4 +1,4 @@
-﻿using Domain.Entities;
+using Domain.Entities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -12,7 +12,7 @@ namespace Infrastructure.Persistence.Configurations
             builder.ToTable("Grades");
             builder.HasKey(x => x.Id);
             builder.Property(x => x.Name).IsRequired().HasMaxLength(100);
-            builder.HasIndex(x => x.Name).IsUnique();
+            builder.HasIndex(x => new { x.CompanyId, x.Name }).IsUnique().HasFilter("[IsDeleted] = 0");
             builder.Property(x => x.Description).HasMaxLength(500);
             builder.HasQueryFilter(g => !g.IsDeleted);
             builder.Property(g => g.IsActive).HasDefaultValue(true);

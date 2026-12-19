@@ -1,4 +1,4 @@
-﻿using Domain.Entities;
+using Domain.Entities;
 using Domain.Enums;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -21,6 +21,12 @@ namespace Infrastructure.Persistence.Configurations
        .HasDefaultValue(AdvanceStatus.Pending);
             builder.Property(e => e.RecoveryMonth).HasColumnType("datetime2");
             builder.Property(e => e.IsRecovered).HasDefaultValue(false);
+            builder.Property(e => e.Reason).HasMaxLength(300);
+            builder.Property(e => e.RejectionReason).HasMaxLength(300);
+            builder.Property(e => e.ErpSyncStatus).HasMaxLength(30);
+            builder.Property(e => e.ErpVoucherNumber).HasMaxLength(60);
+            builder.Property(e => e.ErpDisbursementRef).HasMaxLength(60);
+            builder.Property(e => e.ErpPaymentReference).HasMaxLength(200);
             builder.HasQueryFilter(e => !e.IsDeleted);
 
 

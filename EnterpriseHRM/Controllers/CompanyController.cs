@@ -22,11 +22,7 @@ namespace HRPayroll.API.Controllers
         public async Task<IActionResult> GetAllCompanies()
         {
             var companies = await _companyService.GetAllAsync();
-            if (companies == null || !companies.Any())
-            {
-                return NotFound();
-            }
-            return Ok(ApiResponse<List<CompanyDto>>.Ok(companies));
+            return Ok(ApiResponse<List<CompanyDto>>.Ok(companies ?? new List<CompanyDto>()));
         }
         [HttpGet("{id}")]
         public async Task<IActionResult> GetCompanyById(int id)
@@ -57,15 +53,8 @@ namespace HRPayroll.API.Controllers
         [HttpDelete("{id}")]
         public async Task<IActionResult>  DeleteCompany(int id)
         {
-            
-            try {
-                await _companyService.DeleteAsync(id);
-                return Ok(ApiResponse.OkNoData("Company deleted successfully"));
-            }
-            catch (Exception ex)
-            {
-                return NotFound(ApiResponse.Fail( ex.Message));
-            }
+            await _companyService.DeleteAsync(id);
+            return Ok(ApiResponse.OkNoData("Company deleted successfully"));
 
         }
 

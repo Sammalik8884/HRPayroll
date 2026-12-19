@@ -11,6 +11,7 @@ namespace Domain.Entities
         public virtual ICollection<Department> SubDepartments { get; set; } = new List<Department>(); 
         public virtual ICollection<Employee> Employees { get; set; } = new List<Employee>();
         public virtual Department? Parent { get; set; }
+       
 
     }
 }

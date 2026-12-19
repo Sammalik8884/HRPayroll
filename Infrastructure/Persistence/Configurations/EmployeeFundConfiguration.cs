@@ -17,6 +17,7 @@ namespace Infrastructure.Persistence.Configurations
             builder.HasOne(e => e.Fund).WithMany().HasForeignKey(e => e.FundId).OnDelete(DeleteBehavior.Restrict);
             builder.Property(e => e.EmployeeSharePercent).HasPrecision(18, 4);
             builder.Property(e => e.EmployerSharePercent).HasPrecision(18, 4);
+            builder.HasIndex(e => new { e.EmployeeId, e.FundId }).IsUnique();
 
 
         }

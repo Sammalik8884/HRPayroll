@@ -10,6 +10,9 @@ export interface CompanyDto {
   email: string;
   logoPath: string;
   isActive: boolean;
+  departmentCount?: number;
+  employeeCount?: number;
+  createdAt?: string;
 }
 
 export interface CreateCompanyDto {

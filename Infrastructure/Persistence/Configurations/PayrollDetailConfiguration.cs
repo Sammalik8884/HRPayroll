@@ -29,6 +29,7 @@ namespace Infrastructure.Persistence.Configurations
             builder.Property(e => e.NetSalary).HasPrecision(18, 4);
             builder.Property(e => e.PresentDays).HasPrecision(18, 4);
             builder.Property(e => e.OvertimeHours).HasPrecision(18, 4);
+            builder.Property(e => e.BreakdownJson).HasColumnType("nvarchar(max)");
 
 
         }

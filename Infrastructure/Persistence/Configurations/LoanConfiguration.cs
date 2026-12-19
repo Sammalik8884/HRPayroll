@@ -1,4 +1,4 @@
-﻿using Domain.Entities;
+using Domain.Entities;
 using Domain.Enums;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -20,6 +20,10 @@ namespace Infrastructure.Persistence.Configurations
             builder.Property(e => e.Status).HasConversion<string>().HasDefaultValue(LoanStatus.Active);
             builder.Property(e => e.Notes).HasMaxLength(1000);
             builder.HasMany(e => e.Installments).WithOne(e => e.Loan).HasForeignKey(e => e.LoanId).OnDelete(DeleteBehavior.Restrict);
+            builder.Property(e => e.ErpSyncStatus).HasMaxLength(30);
+            builder.Property(e => e.ErpVoucherNumber).HasMaxLength(60);
+            builder.Property(e => e.ErpDisbursementRef).HasMaxLength(60);
+            builder.Property(e => e.ErpPaymentReference).HasMaxLength(200);
             builder.HasQueryFilter(e => !e.IsDeleted); // what does this (e => !e.IsDeleted) means
 
         }

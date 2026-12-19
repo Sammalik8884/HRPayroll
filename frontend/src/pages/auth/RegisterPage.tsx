@@ -107,7 +107,7 @@ export function RegisterPage() {
               margin: '0 auto 16px',
             }}
           >
-            E
+            <Link to="/" title="Back to home" style={{ color: 'inherit', textDecoration: 'none' }}>E</Link>
           </div>
           <h1
             style={{
@@ -228,6 +228,9 @@ export function RegisterPage() {
           <Link to="/login" style={{ color: 'var(--color-ink)', fontWeight: 500, textDecoration: 'underline' }}>
             Sign in
           </Link>
+        </p>
+        <p style={{ textAlign: 'center', marginTop: 8, fontSize: 13 }}>
+          <Link to="/" style={{ color: 'rgba(18,23,24,0.55)', textDecoration: 'none' }}>← Back to home</Link>
         </p>
       </div>
     </div>

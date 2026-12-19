@@ -12,6 +12,8 @@ namespace Infrastructure.Persistence.Configurations
             builder.ToTable("GradeLeaves");
             builder.HasKey(x => x.Id);
             builder.Property(e => e.AnnualQuota).HasPrecision(18, 4);
+            builder.HasIndex(e => new { e.GradeId, e.LeaveTypeId }).IsUnique().HasFilter("[IsDeleted] = 0");
+            builder.HasQueryFilter(e => !e.IsDeleted);
             // why we use only 18,4? 
         }
 

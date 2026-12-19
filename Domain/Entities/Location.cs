@@ -7,7 +7,7 @@ namespace Domain.Entities
         public string Address { get; set; } = string.Empty;
         public int GeoLocationId { get; set; }
         
-        public bool IsActive = true;
+        public bool IsActive { get; set; } = true;
         public virtual GeoLocation GeoLocation { get; set; } = null!;
 
 

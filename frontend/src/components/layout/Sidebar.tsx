@@ -1,106 +1,10 @@
+import type { ReactNode } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
-import {
-  LayoutDashboard,
-  Users,
-  Building2,
-  Calendar,
-  Clock,
-  CreditCard,
-  Settings,
-  ChevronLeft,
-  ChevronRight,
-  LogOut,
-  Briefcase,
-  Award,
-  BarChart3,
-  UserCog,
-  MapPin,
-  GitBranch,
-  Menu,
-} from 'lucide-react';
+import { useQueryClient } from '@tanstack/react-query';
+import { ChevronLeft, ChevronRight, LogOut, Menu } from 'lucide-react';
+import { navItems } from './navItems';
 import { useAuthStore } from '@/store/authStore';
 import { authService } from '@/services/authService';
-
-const navItems = [
-  {
-    label: 'Dashboard',
-    icon: LayoutDashboard,
-    to: '/dashboard',
-  },
-  {
-    label: 'Employees',
-    icon: Users,
-    to: '/employees',
-  },
-  {
-    label: 'Attendance',
-    icon: Clock,
-    to: '/attendance',
-  },
-  {
-    label: 'Leaves',
-    icon: Calendar,
-    to: '/leaves',
-  },
-  {
-    label: 'Payroll',
-    icon: CreditCard,
-    to: '/payroll',
-  },
-  {
-    divider: true,
-    label: 'Organization',
-  },
-  {
-    label: 'Companies',
-    icon: Building2,
-    to: '/companies',
-  },
-  {
-    label: 'Departments',
-    icon: GitBranch,
-    to: '/departments',
-  },
-  {
-    label: 'Designations',
-    icon: Award,
-    to: '/designations',
-  },
-  {
-    label: 'Grades',
-    icon: BarChart3,
-    to: '/grades',
-  },
-  {
-    label: 'Locations',
-    icon: MapPin,
-    to: '/locations',
-  },
-  {
-    label: 'Shifts',
-    icon: Clock,
-    to: '/shifts',
-  },
-  {
-    divider: true,
-    label: 'System',
-  },
-  {
-    label: 'Roles',
-    icon: UserCog,
-    to: '/roles',
-  },
-  {
-    label: 'Reports',
-    icon: Briefcase,
-    to: '/reports',
-  },
-  {
-    label: 'Settings',
-    icon: Settings,
-    to: '/settings',
-  },
-];
 
 interface SidebarProps {
   collapsed: boolean;
@@ -108,8 +12,23 @@ interface SidebarProps {
 }
 
 export function Sidebar({ collapsed, onToggle }: SidebarProps) {
-  const { user, logout } = useAuthStore();
+  const { user, permissions, logout } = useAuthStore();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
+
+  const hasPerm = (perm?: string) =>
+    !perm || permissions.includes('*') || permissions.includes(perm);
+
+  // Filter out perm-restricted items and drop empty group dividers
+  const visibleItems = navItems.filter((item, idx) => {
+    if (!item.divider) return hasPerm(item.perm);
+    for (let i = idx + 1; i < navItems.length; i++) {
+      const next = navItems[i];
+      if (next.divider) break;
+      if (hasPerm(next.perm)) return true;
+    }
+    return false;
+  });
 
   const handleLogout = async () => {
     const refreshToken = localStorage.getItem('refreshToken');
@@ -121,6 +40,7 @@ export function Sidebar({ collapsed, onToggle }: SidebarProps) {
       }
     }
     logout();
+    queryClient.clear();
     navigate('/login');
   };
 
@@ -171,7 +91,7 @@ export function Sidebar({ collapsed, onToggle }: SidebarProps) {
                 color: 'var(--color-ink)',
               }}
             >
-              E
+              <NavLink to="/" title="View landing website" style={{ color: 'inherit', textDecoration: 'none' }}>E</NavLink>
             </div>
             <span
               style={{
@@ -182,7 +102,7 @@ export function Sidebar({ collapsed, onToggle }: SidebarProps) {
                 whiteSpace: 'nowrap',
               }}
             >
-              Enterprise HRM
+              <NavLink to="/" title="View landing website" style={{ color: 'inherit', textDecoration: 'none' }}>Enterprise HRM</NavLink>
             </span>
           </div>
         )}
@@ -201,7 +121,7 @@ export function Sidebar({ collapsed, onToggle }: SidebarProps) {
               color: 'var(--color-ink)',
             }}
           >
-            E
+            <NavLink to="/" title="View landing website" style={{ color: 'inherit', textDecoration: 'none' }}>E</NavLink>
           </div>
         )}
         {!collapsed && (
@@ -249,8 +169,8 @@ export function Sidebar({ collapsed, onToggle }: SidebarProps) {
 
       {/* Nav items */}
       <nav style={{ flex: 1, padding: '12px 0', overflowY: 'auto' }}>
-        {navItems.map((item, idx) => {
-          if ('divider' in item && item.divider) {
+        {visibleItems.map((item, idx) => {
+          if (item.divider) {
             return (
               <div
                 key={idx}
@@ -276,6 +196,7 @@ export function Sidebar({ collapsed, onToggle }: SidebarProps) {
             <NavLink
               key={item.to}
               to={item.to!}
+              end={item.end}
               style={({ isActive }) => ({
                 display: 'flex',
                 alignItems: 'center',
@@ -403,7 +324,7 @@ export function Sidebar({ collapsed, onToggle }: SidebarProps) {
 }
 
 // Mobile top bar
-export function TopBar({ onMenuToggle }: { onMenuToggle: () => void }) {
+export function TopBar({ onMenuToggle, actions }: { onMenuToggle: () => void; actions?: ReactNode }) {
   const { user } = useAuthStore();
   return (
     <header
@@ -452,6 +373,7 @@ export function TopBar({ onMenuToggle }: { onMenuToggle: () => void }) {
         </div>
         <span style={{ fontWeight: 700, fontSize: 14, color: 'var(--color-ink)' }}>Enterprise HRM</span>
       </div>
+      {actions}
       <div
         style={{
           width: 32,
