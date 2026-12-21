@@ -16,7 +16,7 @@ const STATUS_BADGE: Record<SyncStatus, { variant: BadgeVariant; label: string }>
 
 function productLabel(p?: string | null) {
   if (!p) return 'your ERP';
-  if (p === 'mytecherp') return 'MytechERP';
+  if (p === 'mytecherp') return 'FzpERP';
   if (p === 'fieldzenpro') return 'FieldZenPro';
   return p;
 }
