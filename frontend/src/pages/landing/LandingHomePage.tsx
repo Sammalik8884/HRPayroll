@@ -34,7 +34,7 @@ const FAQ = [
 ];
 
 const CMP = [
-  ['Monthly pricing model', 'Flat tiers from $49/mo', 'Per-employee seats + implementation fees', 'Free, but costs hours every month'],
+  ['Monthly pricing model', 'Flat tiers from $149/mo', 'Per-employee seats + implementation fees', 'Free, but costs hours every month'],
   ['Multi-company console', '✓ One screen, safe delete rules', 'Separate modules or licences', '✗ One file per entity'],
   ['13-step payroll + loan/advance recovery', '✓ Automatic & atomic', 'Add-on module', '✗ Manual formulas'],
   ['EOBI / SESSI & bank IBAN files', '✓ Built in', 'Custom localisation', '✗ Rebuilt every month'],
@@ -107,7 +107,7 @@ export default function LandingHomePage() {
               HR &amp; Payroll software <span className="lp-highlight">customized to your organization</span> — without spreadsheet chaos.
             </h1>
             <p className="lp-subhead">
-              Most HR suites charge per seat and bury simple tasks in menus, while spreadsheets quietly break every payroll. Enterprise HRM keeps companies, attendance, leave, loans and payroll on one clear screen — with flat plans starting at <strong>$49/mo</strong>.
+              Most HR suites charge $18–$35 per employee every month and bury simple tasks in menus, while spreadsheets quietly break every payroll. Enterprise HRM keeps companies, attendance, leave, loans and 13-step payroll on one clear screen — with flat team tiers starting at <strong>$149/mo</strong>.
             </p>
             <div className="lp-cta-row">
               <Link to={isAuthenticated ? '/dashboard' : '/register'} className="btn-primary">

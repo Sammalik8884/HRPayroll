@@ -10,12 +10,18 @@ export default function RoiCalculatorLandingPage() {
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const [employees, setEmployees] = useState(85);
   const [companies, setCompanies] = useState(3);
-  const [legacy, setLegacy] = useState(8);
+  const [legacy, setLegacy] = useState(18);
   const [hours, setHours] = useState(22);
-  const [rate, setRate] = useState(25);
+  const [rate, setRate] = useState(30);
 
   const r = useMemo(() => {
-    const tier = employees <= 25 && companies <= 1 ? { name: 'Starter', price: 49 } : employees <= 150 && companies <= 5 ? { name: 'Growth Pro', price: 149 } : { name: 'Enterprise', price: 249 };
+    const extraBlocks = employees > 400 ? Math.ceil((employees - 400) / 100) : 0;
+    const tier =
+      employees <= 30 && companies <= 1
+        ? { name: 'Growth HR & Payroll', price: 149 }
+        : employees <= 120 && companies <= 5
+          ? { name: 'Multi-Entity Business', price: 349 }
+          : { name: 'Enterprise Group', price: 699 + extraBlocks * 100 };
     const legacyAnnual = employees * legacy * 12;
     const hrmAnnual = tier.price * 12;
     const licence = legacyAnnual - hrmAnnual;
@@ -53,7 +59,7 @@ export default function RoiCalculatorLandingPage() {
               <h2 className="lp-h3">Your organization</h2>
               {slider('Active employees', employees, setEmployees, 10, 500, String(employees))}
               {slider('Companies / subsidiaries', companies, setCompanies, 1, 10, String(companies))}
-              {slider('Current software cost per employee / month', legacy, setLegacy, 5, 14, `$${legacy}`)}
+              {slider('Current software cost per employee / month', legacy, setLegacy, 8, 35, `$${legacy}`)}
               {slider('Monthly hours on manual attendance & payroll', hours, setHours, 6, 60, `${hours} h`)}
               {slider('Blended hourly admin cost', rate, setRate, 15, 60, `$${rate}/h`)}
               <p className="lp-note">Recommended plan: <b>{r.tier.name}</b> at ${r.tier.price}/mo</p>

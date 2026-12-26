@@ -5,20 +5,21 @@ import { FinalCtaSection } from '@/components/marketing/MarketingLayout';
 import { BillingToggle, PricingCards } from '@/components/marketing/PricingParts';
 
 const ROWS: [string, string, string, string][] = [
-  ['Companies included', '1', '5', 'Unlimited'],
-  ['Active employees', 'Up to 25', 'Up to 150', 'Unlimited'],
+  ['Companies included', '1', 'Up to 5', 'Unlimited'],
+  ['Active employees', 'Up to 30', 'Up to 120', 'Up to 400 (+$100/100)'],
   ['Employee 360° profiles & documents', 'y', 'y', 'y'],
   ['Excel import / export', 'n', 'y', 'y'],
   ['Org chart & approval hierarchy', 'y', 'y', 'y'],
   ['Attendance, shifts & holidays', 'y', 'y', 'y'],
-  ['Biometric upload, Ramzan shifts & rosters', 'n', 'y', 'y'],
+  ['Biometric upload, seasonal shifts & GPS sync', 'n', 'y', 'y'],
   ['Leave with business-day math & carry-forward', 'y', 'y', 'y'],
-  ['Loans & salary advances', 'n', 'y', 'y'],
-  ['13-step payroll engine', 'n', 'y', 'y'],
+  ['Loans & salary advances auto-recovery', 'n', 'y', 'y'],
+  ['13-step statutory payroll engine', 'y', 'y', 'y'],
   ['PDF payslips & bulk ZIP', 'Single PDF', 'y', 'y'],
   ['What-if salary simulator', 'n', 'y', 'y'],
-  ['Full & final settlements', 'n', 'n', 'y'],
-  ['Reports (CSV / Excel / PDF)', 'Core', '13 reports', '13 reports'],
+  ['Full & final gratuity settlements', 'n', 'n', 'y'],
+  ['1-click FzpERP & FieldZenPro ledger sync', 'n', 'n', 'y'],
+  ['Reports (CSV / Excel / PDF / Bank IBAN)', 'Core', '13 reports', '13 reports'],
   ['Custom roles & 31+ permissions', 'Seeded roles', 'y', 'y'],
   ['Field-level audit trail', 'n', 'n', 'y'],
 ];
@@ -38,7 +39,7 @@ export default function PricingLandingPage() {
           <div className="lp-hero-top">
             <span className="lp-eyebrow"><span className="lp-eyebrow-dot" /> Pricing</span>
             <h1 className="lp-h1">Flat pricing, <span className="lp-highlight">zero per-employee surprises</span></h1>
-            <p className="lp-subhead">Month-to-month plans with no setup fees. Not sure which tier fits? Use the <Link to="/roi-calculator" className="lp-link">ROI calculator</Link>.</p>
+            <p className="lp-subhead">Predictable flat team tiers — annual billing saves 20% and waives the one-time $1,250 migration &amp; setup fee. Compare your savings with the <Link to="/roi-calculator" className="lp-link">ROI calculator</Link>.</p>
             <BillingToggle annual={annual} onChange={setAnnual} />
           </div>
           <PricingCards annual={annual} />
@@ -54,7 +55,7 @@ export default function PricingLandingPage() {
           <div className="lp-cmp-wrap">
             <table className="lp-cmp-table">
               <thead>
-                <tr><th>Feature</th><th>Starter</th><th className="lp-col-featured">Growth Pro</th><th>Enterprise</th></tr>
+                <tr><th>Feature</th><th>Growth HR &amp; Payroll</th><th className="lp-col-featured">Multi-Entity Business</th><th>Enterprise Group</th></tr>
               </thead>
               <tbody>
                 {ROWS.map((r) => (
