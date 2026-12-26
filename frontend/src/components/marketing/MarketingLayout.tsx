@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
-import { ArrowRight, Menu, X } from 'lucide-react';
+import { ArrowRight, ChevronDown, Menu, X } from 'lucide-react';
 import { useAuthStore } from '@/store/authStore';
 
 const NAV = [
@@ -8,7 +8,7 @@ const NAV = [
   { label: 'Modules', to: '/features', match: true },
   { label: 'Solutions', to: '/solutions', match: true },
   { label: 'Pricing', to: '/pricing', match: true },
-  { label: 'ROI Calculator', to: '/roi-calculator', match: true },
+  { label: 'ROI', to: '/roi-calculator', match: true },
   { label: 'Security', to: '/security', match: true },
 ];
 
@@ -16,7 +16,9 @@ export function BrandMark() {
   return (
     <Link to="/" className="lp-brand" aria-label="Enterprise HRM home">
       <span className="lp-brand-badge">E</span>
-      <span className="lp-brand-name">Enterprise HRM</span>
+      <span className="lp-brand-name">
+        <span className="lp-w-navy">Enterprise</span> <span className="lp-w-green">HRM</span>
+      </span>
     </Link>
   );
 }
@@ -25,9 +27,14 @@ export function MarketingLayout() {
   const location = useLocation();
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const [open, setOpen] = useState(false);
+  const [prodOpen, setProdOpen] = useState(false);
+  const [mobProdOpen, setMobProdOpen] = useState(false);
+  const prodRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     setOpen(false);
+    setProdOpen(false);
+    setMobProdOpen(false);
     if (location.hash) {
       const id = location.hash.slice(1);
       let tries = 0;
@@ -46,63 +53,127 @@ export function MarketingLayout() {
     }
   }, [location.pathname, location.hash]);
 
+  useEffect(() => {
+    const onDocClick = (e: MouseEvent) => {
+      if (prodRef.current && !prodRef.current.contains(e.target as Node)) {
+        setProdOpen(false);
+      }
+    };
+    document.addEventListener('click', onDocClick);
+    return () => document.removeEventListener('click', onDocClick);
+  }, []);
+
   const authButtons = isAuthenticated ? (
-    <Link to="/dashboard" className="btn-primary">
+    <Link to="/dashboard" className="lp-btn-pill-navy">
       Open Dashboard <ArrowRight size={15} />
     </Link>
   ) : (
     <>
-      <Link to="/login" className="btn-ghost">Sign In</Link>
-      <Link to="/register" className="btn-primary">
+      <Link to="/login" className="lp-btn-pill-soft">Sign In</Link>
+      <Link to="/register" className="lp-btn-pill-navy">
         Start Free <ArrowRight size={15} />
       </Link>
     </>
   );
 
+  const suiteItems = (
+    <>
+      <div className="lp-mega-kicker">FieldZenPro Connected Suite</div>
+      <a href="https://fieldzenpro.com/" className="lp-mega-item">
+        <span className="lp-mega-ico fzp">FSM</span>
+        <span>
+          <span className="lp-mega-title">FieldZenPro FSM</span>
+          <span className="lp-mega-desc">1-Screen Dispatch, 50+ Truck Simple Mode, Muse AI &amp; 2-way QuickBooks sync.</span>
+        </span>
+      </a>
+      <Link to="/" className="lp-mega-item current">
+        <span className="lp-mega-ico hrm">HRM</span>
+        <span>
+          <span className="lp-mega-title">Enterprise HRM &amp; Payroll (Viewing)</span>
+          <span className="lp-mega-desc">13-step statutory payroll, biometric attendance, loans, advances &amp; 1-click ledger sync.</span>
+        </span>
+      </Link>
+      <a href="https://erp.fieldzenpro.com/landing" className="lp-mega-item">
+        <span className="lp-mega-ico erp">ERP</span>
+        <span>
+          <span className="lp-mega-title">FzpERP</span>
+          <span className="lp-mega-desc">Commercial &amp; multi-branch ERP: BOQ quotes, warehouses, procurement &amp; ARF payables.</span>
+        </span>
+      </a>
+    </>
+  );
+
   return (
     <div className="lp-shell">
-      <div className="lp-ribbon">
-        <div className="lp-container lp-ribbon-inner">
-          <span className="lp-ribbon-pill">New</span>
-          <span>Multi-Company HR, Biometric Attendance &amp; 13-Step Payroll</span>
-          <Link to="/#sandbox">Try Live Sandbox ↓</Link>
-        </div>
-      </div>
-
-      <header className="lp-nav">
-        <div className="lp-container lp-nav-inner">
-          <BrandMark />
-          <nav className="lp-nav-links" aria-label="Primary">
-            {NAV.map((n) =>
-              n.match ? (
-                <NavLink key={n.to} to={n.to} className={({ isActive }) => (isActive ? 'active' : '')}>
-                  {n.label}
-                </NavLink>
-              ) : (
-                <Link key={n.to} to={n.to}>{n.label}</Link>
-              )
+      <div className="lp-pill-shell">
+        <header className="lp-nav">
+          <div className="lp-nav-inner">
+            <BrandMark />
+            <nav className="lp-nav-links" aria-label="Primary">
+              <div className={`lp-dropdown ${prodOpen ? 'open' : ''}`} id="productsDropdown" ref={prodRef}>
+                <button
+                  type="button"
+                  id="productsDropBtn"
+                  className="lp-drop-btn"
+                  aria-expanded={prodOpen}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setProdOpen((v) => !v);
+                  }}
+                >
+                  <span>Products</span>
+                  <ChevronDown size={14} className="lp-drop-caret" />
+                </button>
+                <div className="lp-mega" role="menu">
+                  {suiteItems}
+                </div>
+              </div>
+              {NAV.map((n) =>
+                n.match ? (
+                  <NavLink key={n.to} to={n.to} className={({ isActive }) => (isActive ? 'active' : '')}>
+                    {n.label}
+                  </NavLink>
+                ) : (
+                  <Link key={n.to} to={n.to}>{n.label}</Link>
+                )
+              )}
+            </nav>
+            <div className="lp-nav-actions">{authButtons}</div>
+            <button
+              type="button"
+              id="navToggle"
+              className="lp-nav-toggle"
+              aria-label={open ? 'Close menu' : 'Open menu'}
+              aria-expanded={open}
+              onClick={() => setOpen((v) => !v)}
+            >
+              {open ? <X size={20} /> : <Menu size={20} />}
+            </button>
+          </div>
+          <div className={`lp-mobile-drawer ${open ? 'open' : ''}`}>
+            <button
+              type="button"
+              id="mobProductsDropBtn"
+              className="lp-mlink lp-mob-drop-btn"
+              aria-expanded={mobProdOpen}
+              onClick={() => setMobProdOpen((v) => !v)}
+            >
+              <span>Products</span>
+              <ChevronDown size={16} style={{ transform: mobProdOpen ? 'rotate(180deg)' : 'none', transition: 'transform 0.16s ease' }} />
+            </button>
+            {mobProdOpen && (
+              <div className="lp-mob-mega">
+                {suiteItems}
+              </div>
             )}
-          </nav>
-          <div className="lp-nav-actions">{authButtons}</div>
-          <button
-            type="button"
-            id="navToggle"
-            className="lp-nav-toggle"
-            aria-label={open ? 'Close menu' : 'Open menu'}
-            aria-expanded={open}
-            onClick={() => setOpen((v) => !v)}
-          >
-            {open ? <X size={20} /> : <Menu size={20} />}
-          </button>
-        </div>
-        <div className={`lp-mobile-drawer ${open ? 'open' : ''}`}>
-          {NAV.map((n) => (
-            <Link key={n.to} to={n.to} className="lp-mlink">{n.label}</Link>
-          ))}
-          <Link to="/about" className="lp-mlink">About</Link>
-          <div className="lp-mobile-actions">{authButtons}</div>
-        </div>
-      </header>
+            {NAV.map((n) => (
+              <Link key={n.to} to={n.to} className="lp-mlink">{n.label}</Link>
+            ))}
+            <Link to="/about" className="lp-mlink">About</Link>
+            <div className="lp-mobile-actions">{authButtons}</div>
+          </div>
+        </header>
+      </div>
 
       <main className="lp-main">
         <Outlet />
