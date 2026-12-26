@@ -50,7 +50,7 @@ const MODULES: Mod[] = [
     items: ['Attendance, payroll, bank transfer, EOBI, SESSI, fund, loan, advance and leave reports', 'Export to CSV, Excel with frozen headers, and PDF', 'Dashboard KPIs and trend charts', 'Ctrl+K global search across pages and employees'],
   },
   {
-    id: 'rbac-audit', icon: ShieldCheck, title: 'RBAC, Audit & Notifications',
+    id: 'rbac-audit', icon: ShieldCheck, title: 'Role Permissions, Audit & Notifications',
     body: 'Control who can do what — and see what changed.',
     items: ['Five seeded roles with 31+ permission codes, fully editable', 'Field-level audit log with old/new value diffs', 'Notification bell for approvals and payroll events', 'Forgot / reset password with single-use expiring tokens'],
   },
@@ -59,7 +59,7 @@ const MODULES: Mod[] = [
 const PILLS = [
   ['multi-company', 'Multi-company'], ['employees', 'Employees'], ['attendance', 'Attendance'],
   ['leaves-loans', 'Leaves & Loans'], ['payroll', 'Payroll'], ['settlements', 'Settlements'],
-  ['reports', 'Reports'], ['rbac-audit', 'RBAC & Audit'],
+  ['reports', 'Reports'], ['rbac-audit', 'Roles & Audit'],
 ];
 
 export default function FeaturesLandingPage() {

@@ -86,6 +86,7 @@ export function MarketingLayout() {
           <div className="lp-nav-actions">{authButtons}</div>
           <button
             type="button"
+            id="navToggle"
             className="lp-nav-toggle"
             aria-label={open ? 'Close menu' : 'Open menu'}
             aria-expanded={open}
@@ -138,7 +139,7 @@ export function MarketingLayout() {
                 <li><Link to="/solutions#holding">Multi-Entity Groups</Link></li>
                 <li><Link to="/solutions#healthcare">Healthcare &amp; Shift Ops</Link></li>
                 <li><Link to="/solutions#field">Retail &amp; Field Crews</Link></li>
-                <li><Link to="/solutions#rbac">Role-Based Portals (RBAC)</Link></li>
+                <li><Link to="/solutions#rbac">Role-Based Staff Portals</Link></li>
               </ul>
             </div>
             <div>

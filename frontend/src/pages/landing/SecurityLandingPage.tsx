@@ -5,10 +5,10 @@ import { FinalCtaSection } from '@/components/marketing/MarketingLayout';
 const BLOCKS: { icon: LucideIcon; title: string; items: string[] }[] = [
   {
     icon: KeyRound, title: 'Authentication & token hygiene',
-    items: ['BCrypt password hashing', 'Short-lived JWT access tokens with rotating, hashed refresh tokens', 'Password reset tokens are hashed, expire in 30 minutes and work once', 'Reset responses never reveal whether an email exists', 'Per-IP rate limits on login and reset endpoints'],
+    items: ['BCrypt password hashing', 'Short-lived signed access tokens with rotating, hashed refresh tokens', 'Password reset tokens are hashed, expire in 30 minutes and work once', 'Reset responses never reveal whether an email exists', 'Per-IP rate limits on login and reset endpoints'],
   },
   {
-    icon: ShieldCheck, title: 'Granular RBAC & hierarchy',
+    icon: ShieldCheck, title: 'Granular role permissions & hierarchy',
     items: ['31+ module-action permission codes enforced on the server', 'Five seeded roles you can edit or extend', 'Approvals also check the manager relationship in the org tree', 'Employees only see their own payslips and requests'],
   },
   {

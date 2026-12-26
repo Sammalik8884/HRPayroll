@@ -24,7 +24,7 @@ type TabKey = 'payroll' | 'company' | 'attendance' | 'loans' | 'audit';
 
 const TABS: { key: TabKey; label: string }[] = [
   { key: 'payroll', label: '1. 13-Step Payroll' },
-  { key: 'company', label: '2. Multi-Company Cockpit' },
+  { key: 'company', label: '2. Multi-Company Console' },
   { key: 'attendance', label: '3. Biometric & Shifts' },
   { key: 'loans', label: '4. Loans & Leave Queue' },
   { key: 'audit', label: '5. Audit Diff & Bank CSV' },
