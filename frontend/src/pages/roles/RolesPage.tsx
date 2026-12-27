@@ -203,7 +203,7 @@ function RolesContent() {
               </div>
             </label>
 
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 12 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(220px, 100%), 1fr))', gap: 12 }}>
               {catalog.map((group) => {
                 const allChecked = group.permissions.every((p) => checkedPerms.has(p));
                 return (
