@@ -418,8 +418,8 @@ export const ExecutivePeopleScreen: React.FC = () => {
                 <TouchableOpacity
                   style={[styles.primaryBtn, plan.featured && { backgroundColor: COLORS.orange }]}
                   onPress={() =>
-                    Linking.openURL(`mailto:fieldzenpro@gmail.com?subject=${encodeURIComponent(`Enterprise HRM ${plan.name} Plan`)}`).catch(() => {
-                      Alert.alert("Plan Activation", `Contact fieldzenpro@gmail.com to activate ${plan.name} ($${price}/mo).`);
+                    Linking.openURL(`mailto:support@fieldzenpro.com?subject=${encodeURIComponent(`Enterprise HRM ${plan.name} Plan`)}`).catch(() => {
+                      Alert.alert("Plan Activation", `Contact support@fieldzenpro.com to activate ${plan.name} ($${price}/mo).`);
                     })
                   }
                 >
