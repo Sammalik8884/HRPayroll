@@ -25,6 +25,7 @@ export const ExecutivePeopleScreen: React.FC = () => {
     auditLogs,
     erpConnected,
     currency,
+    setCurrency,
     myPunchedIn,
     myLastPunchTime,
     punchMyAttendance,
@@ -56,6 +57,10 @@ export const ExecutivePeopleScreen: React.FC = () => {
   const pendingLeaves = leaves.filter((l) => l.status === "Pending").length;
   const pendingAdvances = advances.filter((a) => a.status === "Pending").length;
   const latestRun = payrollRuns[0];
+  const topPerformer = useMemo(() => {
+    if (!attendance.length) return null;
+    return [...attendance].sort((a, b) => (b.workHours + b.otHours) - (a.workHours + a.otHours))[0];
+  }, [attendance]);
 
   const departments = useMemo(() => {
     const set = new Set<string>(["All"]);
@@ -127,7 +132,15 @@ export const ExecutivePeopleScreen: React.FC = () => {
         <>
           {isDemo && (
             <View style={styles.roleBar}>
-              <Text style={styles.roleBarLbl}>1-Tap Role Switcher (Signed in as {userFullName}):</Text>
+              <View style={[styles.cardTopRow, { marginBottom: 6 }]}>
+                <Text style={[styles.roleBarLbl, { marginBottom: 0 }]}>1-Tap Role Switcher ({userFullName}):</Text>
+                <TouchableOpacity
+                  style={[styles.rolePill, { height: 28, backgroundColor: COLORS.navySoft, borderColor: COLORS.navyBorder }]}
+                  onPress={() => setCurrency(currency === "USD" ? "PKR" : "USD")}
+                >
+                  <Text style={[styles.rolePillTxt, { color: COLORS.navy }]}>Currency: {currency}</Text>
+                </TouchableOpacity>
+              </View>
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
                 {HRM_DEMO_ROLES.map((r) => {
                   const sel = activeRole === r.role;
@@ -203,6 +216,20 @@ export const ExecutivePeopleScreen: React.FC = () => {
                 {erpConnected ? "Dr = Cr FzpERP Connected" : "Standalone HRM Mode"}
               </Text>
             </TouchableOpacity>
+          </View>
+
+          <View style={styles.sectionCard}>
+            <Text style={styles.kicker}>WORKFORCE &amp; PAYROLL PERFORMANCE INSIGHTS</Text>
+            <Text style={[styles.secTitle, { marginTop: 2, marginBottom: 6 }]}>Live HR &amp; Attendance Snapshot</Text>
+            <Text style={styles.rowSub}>
+              {"\u2022"} Top Shift &amp; Overtime Output: {topPerformer ? `${topPerformer.employeeName} (${topPerformer.workHours}h shift + ${topPerformer.otHours}h OT)` : "All shifts on schedule"}
+            </Text>
+            <Text style={styles.rowSub}>
+              {"\u2022"} Payroll Readiness: {latestRun ? `Run #${latestRun.id} (${latestRun.status}) · ${fmtHrmMoney(latestRun.totalNet, currency)} net across ${latestRun.employeeCount} staff` : "Ready to compute"}
+            </Text>
+            <Text style={styles.rowSub}>
+              {"\u2022"} FzpERP Finance Bridge: {erpConnected ? "Active — Balanced Dr = Cr General Ledger vouchers enabled" : "Standalone HR & Payroll Mode"}
+            </Text>
           </View>
 
           <View style={styles.sectionCard}>

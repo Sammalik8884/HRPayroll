@@ -51,7 +51,8 @@ interface HrmMobileContextValue {
   userEmail: string;
   activeRole: HrmRoleKey;
   switchDemoRole: (role: HrmRoleKey) => void;
-  currency: string;
+  currency: "USD" | "PKR";
+  setCurrency: (c: "USD" | "PKR") => void;
   activeTab: HrmMobileTab;
   setActiveTab: (t: HrmMobileTab) => void;
   myPunchedIn: boolean;
@@ -108,7 +109,7 @@ export const HrmMobileProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const [userFullName, setUserFullName] = useState("Zainab Malik");
   const [userEmail, setUserEmail] = useState("");
   const [activeRole, setActiveRole] = useState<HrmRoleKey>("HR Manager");
-  const [currency] = useState("USD");
+  const [currency, setCurrency] = useState<"USD" | "PKR">("USD");
   const [activeTab, setActiveTab] = useState<HrmMobileTab>("overview");
 
   const [myPunchedIn, setMyPunchedIn] = useState(false);
@@ -930,6 +931,7 @@ export const HrmMobileProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         activeRole,
         switchDemoRole,
         currency,
+        setCurrency,
         activeTab,
         setActiveTab,
         myPunchedIn,
